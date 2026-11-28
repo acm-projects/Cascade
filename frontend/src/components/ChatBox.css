@@ -20,6 +20,19 @@
   height: auto;
 }
 
+/* Cassie's face in a round frame, the same as next to the Studio Island chat (ChatPanel.css) */
+.chatbox-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid var(--surface-edge);
+  border-radius: 50%;
+  background: var(--surface);
+  overflow: hidden;
+}
+
 .chatbox-heading {
   flex: 1;
   min-width: 0;
