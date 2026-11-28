@@ -100,7 +100,7 @@ export function createRivers({ flow, movers }) {
   // One side of a river's bank along a flat run of the river (side = -1 or 1): a brown dirt wall facing the
   // water, a flat grassy top, then a grassy slope back down to the ground. Each is a strip between two lines
   // that run alongside the river, given as [how far out from the middle, how high above the water].
-  function buildBank(group, run, side) {
+  function buildBank(group, run, side, nearOther) {
     const sides = run.map((point, i) => {
       const before = run[Math.max(0, i - 1)];
       const after = run[Math.min(run.length - 1, i + 1)];
@@ -110,18 +110,35 @@ export function createRivers({ flow, movers }) {
       return new THREE.Vector3(-flat.z, 0, flat.x).multiplyScalar(side);
     });
     const edge = RIVER_WIDTH / 2;
+    // Where another river's water reaches this bank (two rivers splitting from one spot, joining, or crossing),
+    // leave the bank out, so the water opens into one wide channel instead of a bank running through the water
+    const outer = edge + 0.02 + BANK_TOP + BANK_SLOPE * 0.5;
+    const open = run.map((point, i) => !nearOther(
+      new THREE.Vector3(point.x + sides[i].x * outer, point.y, point.z + sides[i].z * outer), RIVER_WIDTH / 2 + 0.1));
+    const pieces = [];   // the stretches of bank that stay: runs of neighbouring open points
+    run.forEach((point, i) => {
+      if (!open[i]) return;
+      if (i > 0 && open[i - 1]) pieces[pieces.length - 1].push(i);
+      else pieces.push([i]);
+    });
     const strip = (inner, outer, color) => {
       const positions = [];
       const indices = [];
-      run.forEach((point, i) => {
-        for (const [out, up] of [inner, outer]) {
-          positions.push(point.x + sides[i].x * out, point.y + up, point.z + sides[i].z * out);
-        }
-        if (i < run.length - 1) {
-          const a = i * 2;
-          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-        }
-      });
+      for (const piece of pieces) {
+        if (piece.length < 2) continue;
+        const first = positions.length / 3;
+        piece.forEach((i, n) => {
+          const point = run[i];
+          for (const [out, up] of [inner, outer]) {
+            positions.push(point.x + sides[i].x * out, point.y + up, point.z + sides[i].z * out);
+          }
+          if (n < piece.length - 1) {
+            const a = first + n * 2;
+            indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+          }
+        });
+      }
+      if (!indices.length) return;
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
       geometry.setIndex(indices);
@@ -140,17 +157,23 @@ export function createRivers({ flow, movers }) {
     strip(topEnd, slopeFoot, COLORS.grass[3]);
   }
 
-  function buildRiver(group, random, from, to, heightAt, busy) {
-    const { path, drops } = riverPath(from, to, heightAt);
+  // planRiver(from, to, heightAt) works out a river's course without building it, so every river can be planned
+  // first and each one then knows where the others run (riverNeighbours).
+  //   plan     - what planRiver gave
+  //   nearOther(point, distance) - is another river's water within that distance of this point?
+  //   order    - this river's number: each sits a hair above the one before, so where two overlap they don't flicker
+  function buildRiver(group, random, plan, busy, nearOther = () => false, order = 0) {
+    const { path, drops, heightAt } = plan;
     const { geometry, length } = ribbonAlong(path, RIVER_WIDTH);
     const texture = flow(waterTexture(random, 1, 1, false), 0.5);
     const water = new THREE.Mesh(geometry, waterMaterial(texture, 0.045));
+    water.position.y = order * 0.003;
     water.receiveShadow = true;
     group.add(water);
     // Raised banks along each flat stretch (not down the waterfalls), so the water sits in a channel
     let run = [path[0]];
     const finishRun = () => {
-      if (run.length > 1) for (const side of [-1, 1]) buildBank(group, run, side);
+      if (run.length > 1) for (const side of [-1, 1]) buildBank(group, run, side, nearOther);
     };
     for (let i = 1; i < path.length; i += 1) {
       const a = path[i - 1];
@@ -184,7 +207,7 @@ export function createRivers({ flow, movers }) {
         const side = new THREE.Vector3(-(b.z - a.z), 0, b.x - a.x).normalize();
         for (const s of [-1, 1]) {
           const out = RIVER_WIDTH / 2 + 0.02 + BANK_TOP * (0.3 + random() * 0.4);   // on the bank's flat top
-          stones.push({
+          const stone = {
             x: point.x + side.x * out * s + (random() - 0.5) * 0.05,
             y: point.y + BANK_HEIGHT - 0.02,   // half sunk into the bank
             z: point.z + side.z * out * s + (random() - 0.5) * 0.05,
@@ -192,7 +215,11 @@ export function createRivers({ flow, movers }) {
             sy: (0.09 + random() * 0.06) * 0.5,   // flattened, like river pebbles
             ry: random() * Math.PI * 2,
             color: pick(BANK_STONES, random),
-          });
+          };
+          // no stones where the bank was left out for another river (they'd sit in its water)
+          const bankEdge = RIVER_WIDTH / 2 + 0.02 + BANK_TOP + BANK_SLOPE * 0.5;
+          const bankAt = new THREE.Vector3(point.x + side.x * bankEdge * s, point.y, point.z + side.z * bankEdge * s);
+          if (!nearOther(bankAt, RIVER_WIDTH / 2 + 0.1)) stones.push(stone);
         }
       }
     }
@@ -257,5 +284,36 @@ export function createRivers({ flow, movers }) {
     return path;
   }
 
-  return { buildRiver };
+  const planRiver = (from, to, heightAt) => ({ ...riverPath(from, to, heightAt), heightAt });
+  return { planRiver, buildRiver };
+}
+
+// riverNeighbours(paths) -> nearOther(index) -> (point, distance) => true when a river other than paths[index]
+// runs within that distance of the point (and at about the same height, so a river on the terrace above doesn't
+// count). The rivers' points go in a grid of squares, so each question only looks at the nearby ones.
+export function riverNeighbours(paths) {
+  const CELL = 1;
+  const grid = new Map();
+  const cellKey = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+  paths.forEach((path, owner) => {
+    for (const point of path) {
+      const key = cellKey(point.x, point.z);
+      if (!grid.has(key)) grid.set(key, []);
+      grid.get(key).push({ point, owner });
+    }
+  });
+  return (index) => (point, distance) => {
+    const reach = Math.ceil(distance / CELL);
+    const cx = Math.floor(point.x / CELL);
+    const cz = Math.floor(point.z / CELL);
+    for (let dx = -reach; dx <= reach; dx += 1) {
+      for (let dz = -reach; dz <= reach; dz += 1) {
+        for (const item of grid.get(`${cx + dx},${cz + dz}`) ?? []) {
+          if (item.owner === index || Math.abs(item.point.y - point.y) > 0.3) continue;
+          if (Math.hypot(item.point.x - point.x, item.point.z - point.z) < distance) return true;
+        }
+      }
+    }
+    return false;
+  };
 }

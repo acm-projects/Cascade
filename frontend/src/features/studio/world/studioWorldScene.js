@@ -5,7 +5,7 @@ import {
   COLORS, SEA_FRAGMENT, SEA_VERTEX, lumpyBall, makeRandom, material, pick, waterTexture,
 } from "../../landing3d/islandScene";
 import { createPlants } from "./studioPlants";
-import { createRivers } from "./studioRivers";
+import { createRivers, riverNeighbours } from "./studioRivers";
 import { waterDisc, waterMaterial, waterfallLipGeometry, fallGeometry, instances, waveTime } from "./studioWater";
 
 // AI Studio as a little isometric world, built the same way as the Landing island: a jungle island of voxel
@@ -232,7 +232,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
   }
 
   const { addTree, addPalm, addFern, addBush, addMushrooms, addRock } = createPlants(movers);
-  const { buildRiver } = createRivers({ flow, movers });
+  const { planRiver, buildRiver } = createRivers({ flow, movers });
 
   function addDock(group, tile) {
     if (kit) {
@@ -585,14 +585,19 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
         outlets.set(node.id, new THREE.Vector3(point.x + 0.8, point.y, point.z));
       }
     }
-    const paths = [];
+    // Plan every river first, so where two meet (splitting from one spot, joining or crossing) each one leaves
+    // its bank out there and they open into one channel
+    const plans = [];
     for (const edge of edges) {
       const from = outlets.get(edge.source);
       const end = points.get(edge.target);
       if (!from || !end) continue;
       const to = new THREE.Vector3(end.x - (byId.get(edge.target)?.type === "generation" ? 1.05 : 0.85), end.y, end.z);
-      paths.push(buildRiver(isNewEdge(edge.id) ? risingGroup : world, random, from, to, heightAt, edge.busy));
+      plans.push({ edge, plan: planRiver(from, to, heightAt) });
     }
+    const nearOther = riverNeighbours(plans.map(({ plan }) => plan.path));
+    const paths = plans.map(({ edge, plan }, index) =>
+      buildRiver(isNewEdge(edge.id) ? risingGroup : world, random, plan, edge.busy, nearOther(index), index));
 
     // Keep plants off the cards' spots, the cliff and the rivers
     const riverPoints = paths.flat();
