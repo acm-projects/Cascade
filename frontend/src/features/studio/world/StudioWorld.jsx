@@ -3,6 +3,7 @@ import { createStudioWorld } from "./studioWorldScene";
 import { ClipCard } from "../nodes/ClipNode";
 import { SourceCard } from "../nodes/SourceNode";
 import { sameRef } from "../graph";
+import { layoutWorld } from "./worldLayout";
 import StudioCanvas from "../StudioCanvas";
 import Icon from "../../../components/ui/Icon";
 import "../nodes/nodes.css";
@@ -29,19 +30,22 @@ const FAR_IN = 0.55;
 const FAR_OUT = 0.62;
 
 function toWorld(nodes, edges) {
+  const flat = nodes.map((node) => {
+    const [cx, cy] = CENTER[node.type] ?? [0, 0];
+    const data = node.data;
+    return {
+      id: node.id,
+      type: node.type,
+      x: +((node.position.x + cx) * ACROSS - (node.type === "source" ? CLIFF_ROOM : 0)).toFixed(2),
+      z: +((node.position.y + cy) * DOWN).toFixed(2),
+      picked: node.type === "clip" && data.editorClips.some((item) => sameRef(item, data.ref)),
+      busy: node.type === "generation" && ["queued", "processing"].includes(data.group.state),
+    };
+  });
+  // Each prompt's clips fan out around its pond in rings (worldLayout.js), so lots of clips stay tidy
+  const spots = layoutWorld(flat, edges);
   return {
-    nodes: nodes.map((node) => {
-      const [cx, cy] = CENTER[node.type] ?? [0, 0];
-      const data = node.data;
-      return {
-        id: node.id,
-        type: node.type,
-        x: +((node.position.x + cx) * ACROSS - (node.type === "source" ? CLIFF_ROOM : 0)).toFixed(2),
-        z: +((node.position.y + cy) * DOWN).toFixed(2),
-        picked: node.type === "clip" && data.editorClips.some((item) => sameRef(item, data.ref)),
-        busy: node.type === "generation" && ["queued", "processing"].includes(data.group.state),
-      };
-    }),
+    nodes: flat.map((node) => ({ ...node, ...spots.get(node.id) })),
     edges: edges.map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, busy: Boolean(edge.animated) })),
   };
 }

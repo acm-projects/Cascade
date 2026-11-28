@@ -559,7 +559,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
       if (node.type === "generation") cuts.push(Math.round(node.x - 1.4));   // right before the pond
       if (node.type === "clip") {
         const fromClip = edges.some((edge) => edge.target === node.id && byId.get(edge.source)?.type === "clip");
-        if (fromClip) cuts.push(Math.round(node.x - 2.2));
+        if (fromClip) cuts.push(Math.round(node.cutX ?? node.x - 2.2));   // cutX: one step line for a whole fan of clips (worldLayout.js)
       }
     }
     const steps = [...new Set(cuts)].sort((a, b) => a - b).filter((cut, i, list) => i === 0 || cut - list[i - 1] >= 2);
