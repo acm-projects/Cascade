@@ -72,3 +72,37 @@ export function ChangePreview({ preview, projectId, clip, info, state, onAccept,
     </div> : <p className="ta-unavailable">{preview.message || 'This suggestion didn’t change the edit.'}</p>)}
   </section>;
 }
+
+// The to-do list at the top of Trends: one big card per change, in plain words ("Cut faster", "Add more sounds"),
+// with what to do, why, and buttons to preview it on your clip or open it in the Editor.
+const TODO = {
+  pause_removal: ['Cut faster', 'scissors'],
+  music: ['Add more sounds', 'volume'],
+  hook: ['Start with your best moment', 'star'],
+  captions: ['Make the captions pop', 'captions'],
+  punch_in: ['Zoom in on the big reactions', 'target'],
+  broll: ['Add cutaway shots', 'film'],
+};
+
+export function TodoList({ items, onSeek, onOpenEditor, canPreview, previewing, onPreview, accepted = [] }) {
+  return <ol className="ta-todos">{items.map((s, i) => {
+    const [title, icon] = TODO[s.technique] || [s.title, 'sparkles'];
+    const done = accepted.includes(s.index);
+    return <li key={s.index} className={`ta-todo${done ? ' is-done' : ''}`} style={{ '--i': i }}>
+      <span className="ta-todo-icon" aria-hidden="true"><Icon name={done ? 'check' : icon} /></span>
+      <div className="ta-todo-body">
+        <header><span className="ta-todo-no">{i + 1}</span><h3>{title}</h3><Stamp range={s.range} onSeek={onSeek} /></header>
+        <p className="ta-todo-what">{s.shortText}</p>
+        {(s.benefit || s.observed) && <p className="ta-todo-why"><b>Why:</b> {s.benefit || s.observed}</p>}
+        <div className="ta-rec-actions">
+          {done ? <span className="ta-safe"><Icon name="check" /> Added to your edit</span>
+            : s.unavailable_reason || !canPreview
+              ? <span className="ta-unavailable-inline" title={s.unavailable_reason || undefined}><Icon name="alert" /> {s.unavailable_reason ? 'Preview unavailable: ' + s.unavailable_reason : 'Try it in the Editor'}</span>
+              : <button type="button" className="btn btn-primary" onClick={() => onPreview(s)} disabled={previewing != null} aria-haspopup="dialog">
+                <Icon name="sparkles" /> {previewing === s.index ? 'Preparing preview…' : 'Preview it on my clip'}</button>}
+          <button type="button" className="btn" onClick={() => onOpenEditor(s.range?.[0])}><Icon name="pencil" /> Open in Editor</button>
+        </div>
+      </div>
+    </li>;
+  })}</ol>;
+}

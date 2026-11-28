@@ -462,3 +462,93 @@ button.ta-stamp:hover { background: color-mix(in srgb, var(--ta-edit) 20%, #fff)
   .ta-skeleton { animation: none; }
   .ta-spinner { animation-duration: 3s; }
 }
+
+/* ---------- The demo-friendly report: big, short and clear ----------
+   1. How your edit compares (summary + three You vs. Trending scorecards)
+   2. Your to-do list (big plain cards: "Cut faster", "Add more sounds", ...)
+   3. See the difference (big graphs, each with its takeaway in one sentence)
+   4. The trending videos, then side by side */
+.ta-big-title { font: 400 clamp(1.9rem, 3.6cqw, 2.8rem)/1.05 var(--font-display); color: var(--ta-ink); letter-spacing: .01em; }
+.ta-main .ta-section-head .ta-head-note { font-size: 1.02rem; }
+.ta-verdict { gap: 20px; }
+.ta-verdict .ta-guide .ta-bubble { font-size: clamp(1.05rem, 1.6cqw, 1.3rem); line-height: 1.5; max-width: 70ch; }
+
+/* the three scorecards */
+.ta-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ta-score {
+  display: grid; gap: 12px; align-content: start; padding: 20px 22px; border-radius: var(--ta-radius);
+  background: var(--ta-card); border: 2px solid var(--ta-line); box-shadow: var(--ta-shadow);
+}
+.ta-score h3 { display: flex; align-items: center; gap: 8px; font: 800 1.05rem var(--font-ui); color: var(--ta-soft); text-transform: uppercase; letter-spacing: .06em; }
+.ta-score h3 svg { width: 22px; height: 22px; color: var(--ta-ref); }
+.ta-score-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 10px; }
+.ta-score-row small { display: flex; align-items: center; gap: 6px; font: 800 .95rem var(--font-ui); color: var(--ta-soft); }
+.ta-score-big { font: 400 clamp(1.8rem, 3.4cqw, 2.6rem)/1.05 var(--font-display); color: var(--ta-edit-deep); font-variant-numeric: tabular-nums; }
+.ta-score-trend { color: var(--surface-base); font-size: clamp(1.3rem, 2.4cqw, 1.9rem); }
+.ta-score-big .ta-na { font: 700 1rem var(--font-ui); }
+.ta-score-vs { font: 800 .95rem var(--font-ui); color: var(--ta-soft); padding-bottom: 8px; }
+.ta-score-verdict { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; font: 800 1.08rem var(--font-ui); }
+.ta-score-verdict svg { width: 22px; height: 22px; flex: none; }
+.ta-score-good { border-color: color-mix(in srgb, var(--ta-edit) 55%, #fff); }
+.ta-score-good .ta-score-verdict { background: color-mix(in srgb, var(--ta-edit) 16%, #fff); color: var(--ta-edit-deep); }
+.ta-score-warn { border-color: color-mix(in srgb, #e8a23a 60%, #fff); }
+.ta-score-warn .ta-score-verdict { background: #fff3dc; color: #8a4f00; }
+.ta-score-note { font-size: 1rem; color: var(--ta-soft); }
+
+/* what's already working, as a row of green chips */
+.ta-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ta-keep h3 { display: flex; align-items: center; gap: 6px; font: 800 1.05rem var(--font-ui); color: var(--ta-edit-deep); }
+.ta-keep h3 svg { width: 22px; height: 22px; color: var(--ta-edit); }
+.ta-keep ul { display: contents; list-style: none; }
+.ta-keep li { padding: 8px 14px; border-radius: 999px; background: color-mix(in srgb, var(--ta-edit) 13%, #fff); color: var(--ta-edit-deep); font: 700 1rem var(--font-ui); }
+
+/* the to-do list */
+.ta-todos { display: grid; gap: 14px; list-style: none; padding: 0; }
+.ta-todo {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: start;
+  padding: 22px 24px; border-radius: var(--ta-radius); background: var(--ta-card);
+  border: 2px solid var(--ta-line); box-shadow: var(--ta-shadow);
+  animation: ta-in .45s ease-out both; animation-delay: calc(var(--i) * .08s);
+}
+.ta-todo-icon {
+  display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px;
+  background: color-mix(in srgb, var(--ta-ref) 14%, #fff); color: var(--surface-base);
+}
+.ta-todo-icon svg { width: 34px; height: 34px; }
+.ta-todo-body { display: grid; gap: 10px; min-width: 0; }
+.ta-todo-body header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ta-todo-no { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ta-edit); color: #fff; font: 800 1rem var(--font-ui); }
+.ta-todo-body h3 { font: 400 clamp(1.4rem, 2.4cqw, 1.9rem)/1.1 var(--font-display); color: var(--ta-ink); }
+.ta-todo-what { font-size: clamp(1.08rem, 1.6cqw, 1.25rem); font-weight: 600; line-height: 1.45; color: var(--ta-ink); }
+.ta-todo-why { font-size: 1.02rem; color: var(--ta-soft); line-height: 1.45; }
+.ta-todo .btn { font-size: 1rem; }
+.ta-todo.is-done { border-color: color-mix(in srgb, var(--ta-edit) 55%, #fff); background: #f6fcf6; }
+.ta-todo.is-done .ta-todo-icon { background: color-mix(in srgb, var(--ta-edit) 18%, #fff); color: var(--ta-edit-deep); }
+
+/* the graphs */
+.ta-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font: 800 1rem var(--font-ui); color: var(--ta-ink); }
+.ta-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.ta-legend i { width: 16px; height: 16px; border-radius: 4px; }
+.ta-graph { display: grid; gap: 10px; }
+.ta-graph h3 { font: 400 clamp(1.3rem, 2.2cqw, 1.7rem)/1.1 var(--font-display); }
+.ta-takeaway { font-size: clamp(1.05rem, 1.5cqw, 1.2rem); font-weight: 700; line-height: 1.45; color: var(--ta-ink); }
+.ta-graph > .ta-muted { font-size: .95rem; }
+.ta-graph-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ta-graph .ta-grid, .ta-graph .ta-grid text { font-size: 13px; }
+.ta-graph .ta-line { stroke-width: 4; }
+.ta-graph .ta-ref-line { stroke-width: 2.2; opacity: .75; }
+.ta-graph .ta-timeline-row { grid-template-columns: 96px minmax(0, 1fr); }
+.ta-graph .ta-timeline-label { font-size: .95rem; }
+.ta-graph .ta-timeline-track { height: 38px; }
+.ta-graph .ta-axis { left: 106px; }
+.ta-graph .ta-axis span { font-size: .8rem; }
+
+/* bigger words around the videos too */
+.ta-viral .ta-viral-text strong { font-size: 1.1rem; }
+.ta-workspace .ta-panel h3 { font-size: 1.15rem; }
+
+@container (max-width: 820px) {
+  .ta-scores, .ta-graph-pair { grid-template-columns: minmax(0, 1fr); }
+  .ta-todo { grid-template-columns: minmax(0, 1fr); }
+  .ta-todo-icon { display: none; }
+}

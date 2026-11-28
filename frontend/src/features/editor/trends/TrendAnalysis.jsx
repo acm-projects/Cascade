@@ -9,16 +9,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import useApi from '../../../api/useApi';
 import Icon from '../../../components/ui/Icon';
-import { problemText, referenceLearning, same, viewData } from '../trendsView';
+import { problemText, same, viewData } from '../trendsView';
 import { timelineClock } from '../reelTiming';
-import Guide, { Step } from './TrendGuide';
+import Guide from './TrendGuide';
 import Viral from './TrendViral';
-import { EditVideo, ReferenceFacts, ReferenceVideo } from './TrendVideos';
+import { EditVideo, ReferenceVideo } from './TrendVideos';
 import { AudioChart, PacingChart, ShotTimeline } from './TrendCharts';
-import { ChangePreview, Improvements, Strengths } from './TrendReview';
+import { ChangePreview, TodoList } from './TrendReview';
 import usePreview from './usePreview';
 import { clock, countWhere, editCues, editFindings, kept, measuredVideo, musicSpans, range, secs } from './trendMetrics';
-import { useCountUp, useReveal, useSimpleMotion } from './motion';
+import { useReveal, useSimpleMotion } from './motion';
 import './TrendAnalysis.css';
 import WaterFlow from '../../../components/WaterFlow';
 import { setSeaDepth } from '../../../components/seaDepth';
@@ -59,38 +59,26 @@ function Reveal({ scrollRef, as: Tag = 'section', className = '', children, ...r
   </Tag>;
 }
 
-/** One at-a-glance measurement: yours next to the reference (or reference range). */
-function Finding({ label, value, unit, format = v => v.toFixed(1), refText, note, shown, cardRef, empty }) {
-  const counted = useCountUp(value, shown);
-  return <article className="ta-finding" ref={cardRef}>
-    <h3>{label}</h3>
-    <div className="ta-finding-values">
-      <div><small><i className="ta-key ta-key-edit" /> Your edit</small>
-        <p className="ta-big">{Number.isFinite(value) ? <>{format(counted)}<span>{unit}</span></> : <span className="ta-na">{empty || 'Not measured'}</span>}</p></div>
-      <div><small><i className="ta-key ta-key-ref" /> References</small>
-        <p className="ta-mid">{refText || <span className="ta-na">Not measured</span>}</p></div>
+/** One big "You vs. Trending" scorecard: what we measured on your edit, what the trending videos do, and a plain verdict.
+ *  tone: 'good' (on trend) or 'warn' (worth changing); value/trend are short strings (already measured). */
+function Scorecard({ icon, label, value, trend, verdict, tone, note }) {
+  return <article className={`ta-score ta-score-${tone || 'plain'}`}>
+    <h3><Icon name={icon} /> {label}</h3>
+    <div className="ta-score-row">
+      <div><small><i className="ta-key ta-key-edit" /> You</small><p className="ta-score-big">{value ?? <span className="ta-na">Not measured</span>}</p></div>
+      <span className="ta-score-vs" aria-hidden="true">vs</span>
+      <div><small><i className="ta-key ta-key-ref" /> Trending</small><p className="ta-score-big ta-score-trend">{trend ?? <span className="ta-na">Not measured</span>}</p></div>
     </div>
-    <p className="ta-finding-note">{note}</p>
+    {verdict && <p className="ta-score-verdict">{tone === 'good' ? <Icon name="checkCircle" /> : <Icon name="alert" />} {verdict}</p>}
+    {note && <p className="ta-score-note">{note}</p>}
   </article>;
 }
+
+const mean = values => { const v = (values || []).filter(Number.isFinite); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 
 function rangeText(r, fmt = v => v.toFixed(1), unit = ' s') {
   if (!r) return null;
   return r.count === 1 || Math.abs(r.max - r.min) < 0.05 ? `${fmt(r.min)}${unit}` : `${fmt(r.min)}–${fmt(r.max)}${unit}`;
-}
-
-/** The caption style from your edit, drawn the way the player draws it (scaled down). */
-function CaptionSample({ captions, text, emphasis = [] }) {
-  const c = captions || {};
-  const words = text.split(/\s+/).slice(0, c.max_words || 8);
-  const hot = new Set(emphasis.map(w => w.toLowerCase()));
-  const stroke = c.thickness ? `0 0 ${c.thickness}px ${c.stroke}, `.repeat(4).slice(0, -2) : 'none';
-  return <div className={`ta-phone ta-phone-${c.position || 'bottom'}`}>
-    <p style={{ fontFamily: c.font, fontSize: `${Math.max(10, (c.size || 32) * 0.42)}px`, fontWeight: c.bold ? 800 : 500, color: c.color,
-      textShadow: stroke, background: c.opacity ? `color-mix(in srgb, ${c.background} ${Math.round(c.opacity * 100)}%, transparent)` : 'none' }}>
-      {words.map((w, i) => <span key={i} style={hot.has(w.toLowerCase().replace(/\W/g, '')) ? { color: c.highlight } : undefined}>{w} </span>)}
-    </p>
-  </div>;
 }
 
 export default function TrendAnalysis({ projectId, clip, state, info, flush, change, onClose, onOpenEditor, clips = [], onSelectClip }) {
@@ -98,7 +86,6 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
   const simple = useSimpleMotion();
   const backdrop = useRef(null), sheet = useRef(null), scrollRef = useRef(null), workspace = useRef(null);
   const editVideo = useRef(null), refVideo = useRef(null);
-  const targets = useRef({});
   const [record, setRecord] = useState(null), [previous, setPrevious] = useState(null);
   const [error, setError] = useState(''), [starting, setStarting] = useState(false);
   const [topic, setTopic] = useState(''), [choice, setChoice] = useState(''), [links, setLinks] = useState([]), [linkDraft, setLinkDraft] = useState('');
@@ -171,12 +158,10 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
   const changed = finished && !running && !same(analysis.edit_state, state);
   const problem = error || (record?.status === 'error' ? problemText(record.message) : '');
   const examples = references.filter(r => r.kind !== 'tutorial');
-  const tutorials = references.filter(r => r.kind === 'tutorial');
   const reference = examples[Math.min(active, examples.length - 1)];
   const multiple = examples.length >= 2;
   const modeLabel = multiple ? 'Trend Analysis' : 'Reference Comparison';
   const demo = /mock|fixture|offline/i.test(result.coverage || '');
-  const checkedAt = result.checked_at || analysis?.researched_at;
   const time = useMemo(() => timelineClock(state), [state]);
 
   const editM = measuredVideo(result.edit_measured);
@@ -188,8 +173,21 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
   const avgRange = range(refMs.map(m => m?.avgShot));
   const firstCut = refMs.map(m => (m?.cuts ? (m.cuts[0] ?? m.span) : null));
   const fastOpen = countWhere(firstCut, t => t <= 3);
-  const quickShots = countWhere(refMs.map(m => m?.avgShot ?? null), v => v <= 2.5);
-  const vertical = countWhere(refMs.map(m => (m?.width ? m.height > m.width : null)), Boolean);
+  // For the scorecards and the graphs' one-line takeaways (all measured)
+  const editFirstCut = editM?.cuts ? (editM.cuts[0] ?? editM.span) : null;
+  const refAvgShot = mean(refMs.map(m => m?.avgShot));
+  const paceSlow = editM?.avgShot != null && avgRange ? editM.avgShot > avgRange.max * 1.15 : null;
+  const editLoud = mean(editM?.loudness);
+  const refLoud = mean(refMs.map(m => mean(m?.loudness)));
+  const loudGap = editLoud != null && refLoud != null ? refLoud - editLoud : null;
+  const per5 = m => (m?.cuts && m.span ? (m.cuts.length / m.span) * 5 : null);
+  const editPer5 = per5(editM), refPer5 = mean(refMs.map(per5));
+  const paceLine = editPer5 != null && refPer5 != null
+    ? `Trending videos cut about ${Math.round(refPer5 * 10) / 10} times every 5 seconds. Yours cuts about ${Math.round(editPer5 * 10) / 10}.${refAvgShot != null ? ` That's a new shot every ${secs(refAvgShot)} for them.` : ''}`
+    : 'How often each video changes shot, every 5 seconds.';
+  const loudLine = loudGap == null ? 'Your edit’s loudness over time, with the trending videos on top.'
+    : loudGap > 3 ? `Trending videos stay about ${Math.round(loudGap)} dB louder the whole way through. Add music and sound effects to keep the energy up.`
+    : 'Your edit is about as loud as the trending videos.';
 
   const toOutput = useCallback(at => (Number.isFinite(at) && kept(at, state) ? time.output(at) : null), [state, time]);
   const top = suggestions.slice(0, 3).map(s => {
@@ -243,16 +241,11 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
     setLinks(l => (l.includes(value) ? l : [...l, value])); setLinkDraft(''); setLinkError(''); setAdding(false);
   }
 
-  const c = state.captions || {};
-  const bindTarget = key => el => { targets.current[key] = el; };
   const timelineRows = [
     { id: 'edit', label: 'Your edit', color: EDIT_COLOR, cuts: editM?.cuts ?? null, span: editM?.span ?? duration, onSeek: seekEdit },
     ...examples.map((r, i) => ({ id: r.id, label: `Ref ${i + 1}`, color: REF_COLORS[i % 4], cuts: refMs[i]?.cuts ?? null, span: refMs[i]?.span ?? 0,
       onSeek: i === active ? seekRef : t => { setAudio('reference'); editVideo.current?.pause(); setActive(i); setStartAt(t); workspace.current?.scrollIntoView({ behavior: simple ? 'auto' : 'smooth', block: 'start' }); } })),
   ];
-  const editTags = result.your_video_tags || {};
-  const hookStyle = (() => { const v = examples.find(r => r.observed_tags?.hook_style)?.observed_tags.hook_style; return v ? String([].concat(v)[0]).slice(0, 80) : null; })();
-  const refObservations = examples.flatMap((r, i) => (r.observed_tags?.visual_style ? [].concat(r.observed_tags.visual_style) : []).filter(v => /caption|text|subtitle|word|font/i.test(v)).map(v => [`Ref ${i + 1}`, v]));
 
   const status = <div className="ta-status">
     {running && <div className="ta-progress" role="status"><span className="ta-spinner" aria-hidden="true" /><div><strong>{starting ? 'Getting your clip ready…' : record?.message || 'Analyzing…'}</strong><small>This takes a few minutes. You can go back to editing and return.</small></div></div>}
@@ -270,152 +263,103 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
       {!running && <button type="button" className="btn btn-small btn-primary" onClick={() => analyze()} disabled={!state}><Icon name="sparkles" /> Analyze clip</button>}
     </section>
     : <>
-      {/* The short version, from the guide */}
+      {/* 1. The verdict: Cassie's summary and three big You vs. Trending scorecards */}
       <Reveal scrollRef={scrollRef} className="ta-section ta-verdict" aria-labelledby="ta-verdict-title">
-        <Guide tone="done"><strong>Here’s what I found.</strong> {view.summary}</Guide>
-        {top.length > 0 && <div className="ta-verdict-list"><h3 id="ta-verdict-title">The changes I’d make first</h3>
-          <ol>{top.map(sug => <li key={sug.index}><b>{sug.title}</b><span>{sug.benefit || sug.shortText}</span></li>)}</ol></div>}
+        <h2 id="ta-verdict-title" className="ta-big-title">How your edit compares</h2>
+        <Guide tone="done">{view.summary}</Guide>
+        <div className="ta-scores">
+          <Scorecard icon="scissors" label="A new shot every" value={editM?.avgShot != null ? secs(editM.avgShot) : null}
+            trend={avgRange ? rangeText(avgRange) : null}
+            tone={paceSlow == null ? null : paceSlow ? 'warn' : 'good'}
+            verdict={paceSlow == null ? null : paceSlow ? 'Slower than trending' : 'On trend'}
+            note={editM?.cuts ? `${editM.cuts.length} cuts in your ${secs(editM.span, 0)} edit.` : null} />
+          <Scorecard icon="star" label="First cut" value={editFirstCut != null ? secs(editFirstCut) : null}
+            trend={fastOpen.of ? `${fastOpen.hits} of ${fastOpen.of}` : null}
+            tone={editFirstCut == null ? null : editFirstCut <= 3 ? 'good' : 'warn'}
+            verdict={editFirstCut == null ? null : editFirstCut <= 3 ? 'Opens fast, like trending' : 'Opens slower than trending'}
+            note={fastOpen.of ? `${fastOpen.hits} of ${fastOpen.of} trending videos change shot in the first 3 seconds.` : "Trending videos grab you in the first 3 seconds."} />
+          <Scorecard icon="volume" label="How loud it is" value={editLoud != null ? `${Math.round(editLoud)} dB` : null}
+            trend={refLoud != null ? `${Math.round(refLoud)} dB` : null}
+            tone={loudGap == null ? null : loudGap > 3 ? 'warn' : 'good'}
+            verdict={loudGap == null ? null : loudGap > 3 ? 'Quieter than trending' : 'As loud as trending'}
+            note={f.hasMusic ? 'Your edit has music.' : 'Your edit has no music track yet.'} />
+        </div>
+        {strengths.length > 0 && <div className="ta-keep"><h3><Icon name="checkCircle" /> Keep doing</h3>
+          <ul>{strengths.map(item => <li key={item.text}>{item.text}</li>)}</ul></div>}
       </Reveal>
 
-      <Step number={1} title="Popular videos like yours" id="ta-trend-title">
-        {examples.length ? `I searched YouTube for popular Shorts from the past year that are the same kind of video as yours${result.video_kind ? ` (${result.video_kind})` : ''}, and kept only the close matches. Tap one to compare it with your edit.` : 'I couldn’t find popular videos like yours this time, so the rest is based on your edit alone.'}
-      </Step>
+      {/* 2. The to-do list */}
+      <Reveal scrollRef={scrollRef} className="ta-section ta-advice" aria-labelledby="ta-todo-title">
+        <header className="ta-section-head"><div><h2 id="ta-todo-title" className="ta-big-title">Your to-do list</h2></div>
+          <p className="ta-muted ta-head-note">Preview any change on your clip first. Nothing changes until you accept it, and Undo reverses it.</p></header>
+        {top.length ? <TodoList items={top} onSeek={seekEdit} onOpenEditor={openEditor} canPreview={Boolean(change)} accepted={accepted}
+          previewing={review.previewing} onPreview={review.open} /> : <p className="ta-unavailable">No changes were suggested for this edit.</p>}
+        <ChangePreview preview={review.preview} projectId={projectId} clip={clip} info={info} state={state} onAccept={accept} onClose={review.close} />
+      </Reveal>
+
+      {/* 3. The graphs, each with its takeaway in one sentence */}
+      <Reveal scrollRef={scrollRef} className="ta-section" aria-labelledby="ta-graphs-title">
+        {shown => <>
+          <header className="ta-section-head"><div><h2 id="ta-graphs-title" className="ta-big-title">See the difference</h2></div>
+            <div className="ta-legend" aria-label="Colors">{timelineRows.map(r => <span key={r.id}><i style={{ background: r.color }} />{r.label}</span>)}</div></header>
+          <article className="ta-panel ta-graph">
+            <h3>How fast they cut</h3>
+            <p className="ta-takeaway">{paceLine}</p>
+            <PacingChart shown={shown} height={300} series={timelineRows.map(r => ({ id: r.id, label: r.label, color: r.color, cuts: r.cuts, span: r.span }))} />
+            <p className="ta-muted">Cuts in every 5 seconds. Higher means faster cutting.</p>
+          </article>
+          <div className="ta-graph-pair">
+            <article className="ta-panel ta-graph">
+              <h3>Where each video cuts</h3>
+              <p className="ta-takeaway">Every line is a cut. More lines, packed closer, means a faster edit. Click one to jump there.</p>
+              <ShotTimeline rows={timelineRows} shown={shown} />
+            </article>
+            <article className="ta-panel ta-graph">
+              <h3>How loud the sound is</h3>
+              <p className="ta-takeaway">{loudLine}</p>
+              <AudioChart shown={shown} height={260} duration={Math.max(1, duration)} loudness={editM?.loudness} window={editM?.window} cues={cues} music={music} conflicts={f.conflicts} onSeek={seekEdit}
+                references={examples.map((r, i) => ({ id: r.id, color: REF_COLORS[i % 4], loudness: refMs[i]?.loudness, window: refMs[i]?.window || .5 }))} />
+              <p className="ta-muted">Green: your edit. Thin lines: the trending videos.</p>
+            </article>
+          </div>
+        </>}
+      </Reveal>
+
+      {/* 4. The trending videos, and your edit next to them */}
       <Reveal scrollRef={scrollRef} className="ta-section" aria-labelledby="ta-trend-title">
-        {examples.length > 0 ? <Viral references={examples} active={Math.min(active, examples.length - 1)} colors={REF_COLORS} onPick={i => { setStartAt(null); setActive(i); }} />
+        <header className="ta-section-head"><div><h2 id="ta-trend-title" className="ta-big-title">The trending videos</h2></div>
+          <p className="ta-muted ta-head-note">{examples.length ? `Popular ${result.video_kind || ''} Shorts from the past year, like yours. Tap one to watch it next to your edit.` : ''}</p></header>
+        {examples.length > 0 ? <Viral references={examples} active={Math.min(active, examples.length - 1)} colors={REF_COLORS} onPick={i => { setStartAt(null); setActive(i); workspace.current?.scrollIntoView({ behavior: simple ? 'auto' : 'smooth', block: 'start' }); }} />
           : <p className="ta-unavailable">{whyNone(result.failures) || 'No popular videos like yours were found.'} Type what kind of video it is, add a reference link above, or press Analyze again in a few minutes.</p>}
-        <p className="ta-muted ta-small">“Views per hour” is a ranking proxy for what’s trending, not a measure of quality. All numbers are as YouTube reports them.</p>
       </Reveal>
 
-      <Step number={2} title="What the most viral ones share" id="ta-share-title">
-        {multiple ? 'These are the patterns that repeat across the videos above.' : 'One video isn’t a trend, so I’m showing what this one does. Add more reference links for repeated patterns.'}
-      </Step>
-      {/* 7. Reference patterns */}
-      <Reveal scrollRef={scrollRef} className="ta-section" aria-labelledby="ta-patterns-title">
-        <header className="ta-section-head"><div><small className="ta-eyebrow">{modeLabel}</small><h2 id="ta-patterns-title">{multiple ? 'What the trend has in common' : 'What this reference does'}</h2></div>
-          <p className="ta-muted ta-head-note">{multiple ? `Repeated across ${examples.length} relevant videos.` : 'One reference isn’t a trend. Add more references to see repeated patterns.'}</p></header>
-        <ul className="ta-patterns">
-          {fastOpen.of > 0 && <li><b>{fastOpen.hits} of {fastOpen.of}</b> {fastOpen.of === 1 ? 'reference' : 'references'} change shot within the first 3 seconds <small>measured</small></li>}
-          {quickShots.of > 0 && <li><b>{quickShots.hits} of {quickShots.of}</b> average a new shot every 2.5 s or faster <small>measured</small></li>}
-          {vertical.of > 0 && <li><b>{vertical.hits} of {vertical.of}</b> are vertical (9:16-style) videos <small>measured</small></li>}
-          {view.patterns.map(p => <li key={p}>{p} <small>observed</small></li>)}
-          {!fastOpen.of && !quickShots.of && !view.patterns.length && <li className="ta-muted">No repeated patterns could be established from these references.</li>}
-        </ul>
-        {tutorials.length > 0 && <div className="ta-observations"><h4>Technique notes <span className="ta-muted">· from tutorials; explanations, not trend evidence</span></h4>
-          <ul>{tutorials.flatMap(t => referenceLearning(t).map(x => <li key={t.id + x}>{x}</li>))}</ul></div>}
-      </Reveal>
-
-
-      <Step number={3} title="How your edit compares" id="ta-compare-step">
-        Your edit sits next to the closest popular video. The charts show cuts, pacing and sound for both.
-      </Step>
-      {/* 2. Video comparison workspace */}
       <Reveal scrollRef={scrollRef} className="ta-section ta-workspace" aria-labelledby="ta-compare-title">
         <header className="ta-section-head" ref={workspace}>
-          <div><small className="ta-eyebrow">{modeLabel}</small><h2 id="ta-compare-title">Side by side</h2></div>
+          <div><h2 id="ta-compare-title" className="ta-big-title">Side by side</h2></div>
           <div className="ta-head-actions">
-            <button type="button" className="btn btn-small" onClick={compareOpenings} disabled={!reference}><Icon name="repeat" /> Compare openings</button>
-            <span className="ta-audio-pill" role="status"><Icon name="volume" /> Sound: {audio === 'edit' ? 'Your edit' : 'Reference'}</span>
+            <button type="button" className="btn btn-small" onClick={compareOpenings} disabled={!reference}><Icon name="repeat" /> Play both openings</button>
+            <span className="ta-audio-pill" role="status"><Icon name="volume" /> Sound: {audio === 'edit' ? 'Your edit' : 'Trending video'}</span>
           </div>
         </header>
         <div className="ta-compare">
-          <article className="ta-panel" ref={bindTarget('video')}>
-            <header><span className="ta-tag ta-tag-edit">Your Edit</span><h3>{clip.title || 'Untitled clip'}</h3>
-              <p className="ta-muted">{clock(duration)} · {clip.sessionName || 'Your project'}</p></header>
+          <article className="ta-panel">
+            <header><span className="ta-tag ta-tag-edit">Your edit</span><h3>{clip.title || 'Untitled clip'}</h3>
+              <p className="ta-muted">{clock(duration)}</p></header>
             <EditVideo ref={editVideo} projectId={projectId} clip={clip} state={state} info={info} audible={audio === 'edit'} onPlay={playing} />
             <button type="button" className="ta-sound" aria-pressed={audio === 'edit'} onClick={() => playing('edit')}><Icon name={audio === 'edit' ? 'volume' : 'mute'} /> {audio === 'edit' ? 'Sound on' : 'Hear this one'}</button>
           </article>
           <article className="ta-panel">
             {reference ? <>
-              <header><span className="ta-tag ta-tag-ref">Trending Reference{examples.length > 1 ? ` ${Math.min(active, examples.length - 1) + 1} of ${examples.length}` : ''}</span>
+              <header><span className="ta-tag ta-tag-ref">Trending{examples.length > 1 ? ` ${Math.min(active, examples.length - 1) + 1} of ${examples.length}` : ''}</span>
                 <h3>{reference.title || 'Untitled video'}</h3>
                 <p className="ta-muted">{reference.measured?.duration ? clock(reference.measured.duration) : 'Length not measured'} · {reference.user_added ? 'Added by you' : 'YouTube'}</p></header>
-              {examples.length > 1 && <div className="ta-ref-tabs" role="tablist" aria-label="References">{examples.map((r, i) =>
+              {examples.length > 1 && <div className="ta-ref-tabs" role="tablist" aria-label="Trending videos">{examples.map((r, i) =>
                 <button key={r.id} type="button" role="tab" aria-selected={i === active} className={i === active ? 'is-active' : ''} onClick={() => { setStartAt(null); setActive(i); }} style={{ '--series': REF_COLORS[i % 4] }}>Ref {i + 1}</button>)}</div>}
               <ReferenceVideo key={reference.id} ref={refVideo} reference={reference} start={startAt} audible={audio === 'reference'} onPlay={playing} />
               <button type="button" className="ta-sound" aria-pressed={audio === 'reference'} onClick={() => playing('reference')}><Icon name={audio === 'reference' ? 'volume' : 'mute'} /> {audio === 'reference' ? 'Sound on' : 'Hear this one'}</button>
-              <ReferenceFacts reference={reference} checkedAt={checkedAt} topic={result.search_topic || analysis.topic} />
-            </> : <div className="ta-unavailable ta-panel-empty"><Icon name="youtube" size={28} /><p>No example videos could be analyzed in this run{tutorials.length ? ' (only tutorials were found)' : ''}. Try again, pick another type of video, or add a reference link.</p></div>}
+            </> : <div className="ta-unavailable ta-panel-empty"><Icon name="youtube" size={28} /><p>No trending videos could be analyzed in this run. Try again, pick another type of video, or add a reference link.</p></div>}
           </article>
         </div>
-      </Reveal>
-
-      {/* 3. At-a-glance findings */}
-      <Reveal scrollRef={scrollRef} className="ta-section" aria-labelledby="ta-glance-title">
-        {shown => <>
-          <header className="ta-section-head"><div><small className="ta-eyebrow">At a glance</small><h2 id="ta-glance-title">Four measurements</h2></div>
-            <p className="ta-muted ta-head-note">Measured from the video files and your edit’s settings. No scores or predictions.</p></header>
-          <div className="ta-findings">
-            <Finding shown={shown} cardRef={bindTarget('insight')} label="Time until the hook" value={f.firstWords} unit=" s" empty="No captions to time"
-              refText={hookStyle && <span className="ta-observation">Observed: {hookStyle}</span>}
-              note={`When your first spoken line begins.${top.find(s => s.technique === 'hook' && s.range) ? ` AI located the main point at ${clock(top.find(s => s.technique === 'hook').range[1])}.` : ''}`} />
-            <Finding shown={shown} cardRef={bindTarget('pace')} label="Average shot length" value={editM?.avgShot} unit=" s"
-              refText={rangeText(avgRange)} note={editM?.cuts ? `${editM.cuts.length} shot changes in ${secs(editM.span, 0)} of your edit.` : 'Analyze again to measure shot changes.'} />
-            <Finding shown={shown} cardRef={bindTarget('caption')} label="Caption coverage" value={f.captionCoverage == null ? null : f.captionCoverage * 100} unit="%" format={v => Math.round(v).toString()}
-              empty={info?.cues?.length ? 'Not measured' : 'No captions'} refText={<span className="ta-na">Not measured — on-screen text in YouTube videos isn’t detected</span>}
-              note="Share of your runtime with a caption line on screen." />
-            <Finding shown={shown} label="Speech and music balance" value={f.hasMusic ? f.musicLevel * 100 : 0} unit="%" format={v => Math.round(v).toString()}
-              refText={<span className="ta-na">Not separable — references are mixed audio</span>}
-              note={f.hasMusic ? `Music level under speech, relative to your voice. ${f.conflicts.length ? `${f.conflicts.length} moment${f.conflicts.length === 1 ? '' : 's'} may cover words.` : 'No moments where it likely covers words.'}` : 'No music in your edit, so speech is never covered.'} />
-          </div>
-        </>}
-      </Reveal>
-
-      {/* 4. Interactive analysis */}
-      <Reveal scrollRef={scrollRef} className="ta-section" aria-labelledby="ta-detail-title">
-        {shown => <>
-          <header className="ta-section-head"><div><small className="ta-eyebrow">In detail</small><h2 id="ta-detail-title">Where the edits differ</h2></div>
-            <p className="ta-muted ta-head-note">Click any marker to jump the video there.</p></header>
-          <div className="ta-analysis">
-            <div className="ta-col">
-              <article className="ta-panel"><h3>Shot changes</h3><p className="ta-muted">Each tick is a cut detected in the video file.</p>
-                <ShotTimeline rows={timelineRows} shown={shown} /></article>
-              <article className="ta-panel"><h3>Pacing</h3><p className="ta-muted">Cuts per 5 seconds. Higher means faster cutting.</p>
-                <PacingChart shown={shown} series={timelineRows.map(r => ({ id: r.id, label: r.label, color: r.color, cuts: r.cuts, span: r.span }))} /></article>
-            </div>
-            <div className="ta-col">
-              <article className="ta-panel"><h3>Captions</h3><p className="ta-muted">Your caption style, as viewers see it.</p>
-                {cues.length ? <div className="ta-captions">
-                  <div className="ta-caption-examples">{cues.slice(0, 2).map(cue => <button type="button" key={cue.index} className="ta-caption-example" onClick={() => seekEdit(cue.start)} aria-label={`Play from ${clock(cue.start)}`}>
-                    <CaptionSample captions={c} text={cue.text} emphasis={c.emphasis} /><span className="ta-stamp"><Icon name="play" /> {clock(cue.start)}</span></button>)}</div>
-                  <dl className="ta-specs">
-                    <div><dt>Size</dt><dd>{c.size ?? 32} px</dd></div><div><dt>Placement</dt><dd>{{ top: 'Top', middle: 'Middle', bottom: 'Bottom' }[c.position] || 'Bottom'}</dd></div>
-                    <div><dt>Emphasis</dt><dd>{c.bold ? 'Bold' : 'Regular'}{c.emphasis?.length ? ` · ${c.emphasis.length} highlighted word${c.emphasis.length === 1 ? '' : 's'}` : ''}</dd></div>
-                    <div><dt>Words per line</dt><dd>{c.max_words || 'Full line'}</dd></div>
-                    <div><dt>Showing</dt><dd>{f.captionsOn ? 'On' : 'Off'}</dd></div>
-                  </dl>
-                </div> : <p className="ta-unavailable">This clip has no caption lines yet, so there’s nothing to compare. Add captions in the Editor’s Captions tab.</p>}
-                <div className="ta-observations"><h4>In the references <span className="ta-muted">· written observations, from 5 sampled frames</span></h4>
-                  {refObservations.length ? <ul>{refObservations.slice(0, 3).map(([who, text]) => <li key={who + text}><b>{who}:</b> {text}</li>)}</ul>
-                    : <p className="ta-muted">No caption details were observed in the reference frames.</p>}</div>
-              </article>
-              <article className="ta-panel"><h3>Audio</h3><p className="ta-muted">Your edit’s loudness, with speech and music lanes. Shaded areas: music may cover speech.</p>
-                <AudioChart shown={shown} duration={Math.max(1, duration)} loudness={editM?.loudness} window={editM?.window} cues={cues} music={music} conflicts={f.conflicts} onSeek={seekEdit}
-                  references={examples.map((r, i) => ({ id: r.id, color: REF_COLORS[i % 4], loudness: refMs[i]?.loudness, window: refMs[i]?.window || .5 }))} />
-                {editTags.audio_style && <p className="ta-observation">Observed in your edit: {[].concat(editTags.audio_style).join(', ')}</p>}
-              </article>
-            </div>
-          </div>
-        </>}
-      </Reveal>
-
-
-      <Step number={4} title="What I’d change" id="ta-change-step">
-        Review each idea, preview it on your clip, and accept the ones you like. Nothing changes until you accept, and Undo in the Editor reverses it. These ideas aren’t a promise of more views.
-      </Step>
-      {/* 5. What's working / What to improve + 6. Review changes */}
-      <Reveal scrollRef={scrollRef} className="ta-section ta-advice" aria-labelledby="ta-advice-title">
-        {shown => <>
-          <header className="ta-section-head"><div><small className="ta-eyebrow">Next steps</small><h2 id="ta-advice-title">What to keep, what to change</h2></div></header>
-          <div className="ta-advice-grid">
-            <article className="ta-panel ta-working"><h3><Icon name="checkCircle" /> What’s working</h3><Strengths items={strengths} onSeek={seekEdit} /></article>
-            <article className="ta-panel ta-improve"><h3><Icon name="target" /> What to improve <span className="ta-muted">· top {top.length}</span></h3>
-              {top.length ? <Improvements items={top} reveal={shown} onSeek={seekEdit} onOpenEditor={openEditor} canPreview={Boolean(change)}
-                previewing={review.previewing} onPreview={review.open} /> : <p className="ta-unavailable">No changes were suggested for this edit.</p>}
-              {accepted.length > 0 && <p className="ta-safe" role="status"><Icon name="check" /> {accepted.length} change{accepted.length === 1 ? '' : 's'} accepted. Use Undo in the Editor to reverse.</p>}
-            </article>
-          </div>
-          <ChangePreview preview={review.preview} projectId={projectId} clip={clip} info={info} state={state} onAccept={accept} onClose={review.close} />
-        </>}
       </Reveal>
 
       <footer className="ta-footnote">
@@ -435,8 +379,7 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
         <WaterFlow within deep />
         <div className="ta-hero-copy">
           <small className="ta-eyebrow ta-eyebrow-light">Trends · {clip.title || 'This clip'}</small>
-          <h1 id="ta-title">What’s working right now. <span>Make your edit better.</span></h1>
-          <p className="ta-lede">Cascade finds popular videos from the past year that are the same kind of video as yours, measures them the same way as your edit, and suggests specific changes.</p>
+          <h1 id="ta-title">Your edit vs. <span>what’s trending</span></h1>
         <form className="ta-controls" onSubmit={e => { e.preventDefault(); analyze(); }}>
           <label className="ta-field"><span>Edited video</span>
             <select value={`${clip.job_id}:${clip.clip_index}`} onChange={e => onSelectClip?.(clips.find(x => `${x.job_id}:${x.clip_index}` === e.target.value))} disabled={!onSelectClip || clips.length < 2}>

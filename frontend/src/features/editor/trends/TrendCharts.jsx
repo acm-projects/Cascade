@@ -60,10 +60,11 @@ export function ShotTimeline({ rows, shown }) {
 }
 
 /** Cuts per 5 seconds for each video, as lines. */
-export function PacingChart({ series, shown, window = 5 }) {
+export function PacingChart({ series, shown, window = 5, height = 190 }) {
   const [ref, width] = useWidth();
   const [hover, setHover] = useState(null);
-  const height = 190, pad = { l: 34, r: 12, t: 14, b: 28 };
+  const big = height > 220;   // the big demo-size chart: room for larger labels
+  const pad = big ? { l: 46, r: 16, t: 18, b: 40 } : { l: 34, r: 12, t: 14, b: 28 };
   const lines = series.filter(s => s.cuts != null).map(s => ({ ...s, points: pacing(s.cuts, s.span, window) }));
   const maxT = Math.max(window, ...lines.map(s => s.span));
   const maxY = Math.max(2, ...lines.flatMap(s => s.points.map(p => p.count)));
@@ -96,10 +97,11 @@ export function PacingChart({ series, shown, window = 5 }) {
 }
 
 /** Your edit's loudness with where people talk and where music plays; red-brown where music may cover words. */
-export function AudioChart({ duration, loudness, window = 0.5, cues, music, conflicts, references = [], onSeek, shown }) {
+export function AudioChart({ duration, loudness, window = 0.5, cues, music, conflicts, references = [], onSeek, shown, height = 170 }) {
   const [ref, width] = useWidth();
   const [hover, setHover] = useState(null);
-  const height = 170, pad = { l: 40, r: 12, t: 12, b: 50 };
+  const big = height > 200;   // the big demo-size chart: room for larger labels
+  const pad = big ? { l: 66, r: 16, t: 16, b: 62 } : { l: 40, r: 12, t: 12, b: 50 };
   const w = Math.max(0, width - pad.l - pad.r), h = height - pad.t - pad.b;
   const x = t => pad.l + (Math.min(t, duration) / duration) * w;
   const y = db => pad.t + h - ((Math.max(-60, db) + 60) / 60) * h;
@@ -127,8 +129,8 @@ export function AudioChart({ duration, loudness, window = 0.5, cues, music, conf
       {references.filter(r => r.loudness?.length).map(r => <path key={r.id} className="ta-ref-line" style={{ '--series': r.color }} pathLength="1"
         d={r.loudness.filter((_, i) => i * r.window <= duration).map((db, i) => `${i ? 'L' : 'M'}${x((i + .5) * r.window)},${y(db)}`).join(' ')} />)}
       {lanes.map(([label, spans, className], lane) => <g key={label} className={className}>
-        <text className="ta-grid" x={pad.l - 6} y={pad.t + h + 16 + lane * 16} textAnchor="end">{label}</text>
-        {spans.map(s => <rect key={s.start + label} x={x(s.start)} y={pad.t + h + 8 + lane * 16} width={Math.max(2, x(s.end) - x(s.start))} height={10} rx={3} />)}
+        <text className="ta-grid" x={pad.l - 6} y={pad.t + h + (big ? 22 : 16) + lane * (big ? 22 : 16)} textAnchor="end">{label}</text>
+        {spans.map(s => <rect key={s.start + label} x={x(s.start)} y={pad.t + h + (big ? 10 : 8) + lane * (big ? 22 : 16)} width={Math.max(2, x(s.end) - x(s.start))} height={big ? 14 : 10} rx={3} />)}
       </g>)}
       {hover != null && <line className="ta-guide" x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + h} />}
     </svg>}
