@@ -39,12 +39,13 @@ PREVIEW_DIR = os.path.join(HERE, "previews")
 
 # ---------- The layout (pondScene.js uses the same numbers) ----------
 GROW = 1.3                    # the pond was made bigger by this much; everything placed around it moves out too
-POND_RX, POND_RZ = 8.0 * GROW, 5.8 * GROW   # the pond is an oval this wide (x) and deep (z)
+WIDE = 1.2                    # the pond was then made wider (left to right only) by this much, and everything beside it moves out
+POND_RX, POND_RZ = 8.0 * GROW * WIDE, 5.8 * GROW   # the pond is an oval this wide (x) and deep (z)
 STEP = 0.6                    # height of one ground step
 FALL_X = (-1.5, 0.5)          # the waterfall's notch in the back cliff
-PADS = [(x * GROW, z * GROW, size * 1.15) for x, z, size in [(2.7, -2.4, 1.05), (-3.4, -0.4, 1.0), (-0.7, 2.3, 1.1), (3.6, 2.4, 1.0)]]   # (x, z, size), stage 1 to 4
-SMALL_PADS = [(x * GROW, z * GROW, size * 1.1) for x, z, size in [(-6.2, 2.9, 0.6), (6.3, -0.8, 0.55), (0.9, -0.2, 0.45), (-2.2, -3.7, 0.55), (5.4, 0.6, 0.4), (-5.4, -2.4, 0.5)]]
-WATER_ROCKS = [(x * GROW, z * GROW, size * 1.1) for x, z, size in [(-5.6, 0.9, 0.55), (5.6, -3.2, 0.6), (1.4, -4.4, 0.45), (-4.6, 3.9, 0.4), (6.6, 3.4, 0.5), (-1.9, 0.9, 0.3)]]
+PADS = [(x * GROW * WIDE, z * GROW, size * 1.15) for x, z, size in [(2.7, -2.4, 1.05), (-3.4, -0.4, 1.0), (-0.7, 2.3, 1.1), (3.6, 2.4, 1.0)]]   # (x, z, size), stage 1 to 4
+SMALL_PADS = [(x * GROW * WIDE, z * GROW, size * 1.1) for x, z, size in [(-6.2, 2.9, 0.6), (6.3, -0.8, 0.55), (0.9, -0.2, 0.45), (-2.2, -3.7, 0.55), (5.4, 0.6, 0.4), (-5.4, -2.4, 0.5)]]
+WATER_ROCKS = [(x * GROW * WIDE, z * GROW, size * 1.1) for x, z, size in [(-5.6, 0.9, 0.55), (5.6, -3.2, 0.6), (1.4, -4.4, 0.45), (-4.6, 3.9, 0.4), (6.6, 3.4, 0.5), (-1.9, 0.9, 0.3)]]
 
 rng = kit.rng
 random = rng.random
@@ -74,7 +75,7 @@ def steps_at(x, z):
     if d < 1:
         return 0
     wobble = math.sin(x * 1.3) * 0.35 + math.cos(z * 1.7 + x * 0.4) * 0.3
-    steps = 1 + int(max(0, (d - 1) * 4.2 + wobble))
+    steps = 2 + int(max(0, (d - 1) * 4.2 + wobble))   # the banks start two steps up, so the grass sits well above the water
     if z < -4.2 * GROW:              # the tall rocky cliff at the back
         steps = max(steps, 6 + int(max(0, -z - 6 * GROW) * 0.6))
         if FALL_X[0] <= x <= FALL_X[1]:
@@ -108,7 +109,7 @@ def static(shape, color, *args, **kwargs):
 # ---------- Ground: stepped columns of grass, dirt and rock around the water ----------
 
 def build_ground():
-    for x in range(-22, 23):
+    for x in range(-27, 28):
         for z in range(-17, 14):
             steps = steps_at(x, z)
             if not steps:
@@ -116,7 +117,7 @@ def build_ground():
             top = -0.3 + steps * STEP
             bottom = -1.2
             cliff = z < -4.2 * GROW
-            near_water = steps == 1 and oval(x, z) < 1.1
+            near_water = steps <= 2 and oval(x, z) < 1.1
             # the column body: rock for the cliff, dirt elsewhere
             body = pick(COLORS["rock"] if cliff else COLORS["dirt"])
             static(kit.box_shape(1, top - bottom - 0.2, 1), body, (x, (top - 0.2 + bottom) / 2, z))
@@ -223,34 +224,34 @@ def rock(x, z, size=0.4):
 def build_plants():
     # The back cliff: a few trees and palms along the top
     for x, z, size in [(-6.5, -7.5, 1.3), (-3.5, -8.5, 1.1), (3.2, -8, 1.25), (6.8, -7, 1.15), (-9.5, -5.5, 1.2), (9.6, -4.8, 1.1)]:
-        x, z = x * GROW, z * GROW
+        x, z = x * GROW * WIDE, z * GROW
         kit.tree(x, z, size, "#f0912e" if x > 6 else None)
     for x, z, size in [(1.6, -7.1, 1.1), (-2.8, -6.6, 1.0), (8.3, -6.2, 1.0), (-8.0, -6.7, 1.0)]:
-        x, z = x * GROW, z * GROW
+        x, z = x * GROW * WIDE, z * GROW
         kit.palm(x, z, size)
     # The sides
     for x, z, size in [(-10.5, -1, 1.2), (-10, 3, 1.0), (10.6, 0.5, 1.15), (10.2, 4.2, 1.0)]:
-        x, z = x * GROW, z * GROW
+        x, z = x * GROW * WIDE, z * GROW
         kit.tree(x, z, size)
-    kit.palm(-9.3 * GROW, 1.2 * GROW, 1.1)
-    kit.palm(9.2 * GROW, -2.2 * GROW, 1.05)
+    kit.palm(-9.3 * GROW * WIDE, 1.2 * GROW, 1.1)
+    kit.palm(9.2 * GROW * WIDE, -2.2 * GROW, 1.05)
     for x, z in [(-8.6, -3.2), (8.4, 2.6), (-7.6, 4.6), (7.0, 5.4), (-4.0, -6.0), (4.6, -6.3)]:
-        x, z = x * GROW, z * GROW
+        x, z = x * GROW * WIDE, z * GROW
         kit.leafy_plant(x, z, 1.0 + random() * 0.3, bright=random() < 0.4)
     # Purple flowering bushes, like the reference
     for x, z, size in [(8.6, -1.0, 1.1), (9.0, 1.8, 0.95), (7.8, -4.6, 1.0), (-8.8, 2.0, 0.9), (-7.4, -5.0, 0.85), (5.6, 6.2, 0.8)]:
-        x, z = x * GROW, z * GROW
+        x, z = x * GROW * WIDE, z * GROW
         flowering_bush(x, z, size)
     # Reeds and cattails along the water's edge
     for x, z in [(-7.6, 1.6), (-6.8, -2.8), (7.4, 1.0), (6.6, -3.4), (-3.6, 5.6), (2.6, 5.9), (-6.0, 4.4), (5.6, 4.6)]:
-        x, z = x * GROW, z * GROW
+        x, z = x * GROW * WIDE, z * GROW
         reeds(x, z)
     # Rocks and flowers on the banks
     for x, z, size in [(-8.0, 0.2, 0.45), (7.6, 3.6, 0.4), (-5.0, 5.6, 0.35), (4.2, 6.0, 0.4), (-2.0, -5.6, 0.5), (3.6, -5.4, 0.45)]:
-        x, z = x * GROW, z * GROW
+        x, z = x * GROW * WIDE, z * GROW
         rock(x, z, size)
     for x, z, color in [(-6.4, 5.2, "#ffd34d"), (6.2, 5.6, "#ff9ec7"), (-9.4, -2.4, "#ffffff"), (9.8, -2.8, "#ffd34d"), (0.4, 6.4, "#ff9ec7")]:
-        x, z = x * GROW, z * GROW
+        x, z = x * GROW * WIDE, z * GROW
         kit.flowers(x, z, color)
 
 

@@ -1,6 +1,6 @@
 /* Camera-move page changes (see LeafTransition.jsx).
    While the camera moves, the page's words and buttons fade away, then a wash of water covers the swap and clears. */
-.is-camera-moving :is(.landing-copy, .projects-bar, .projects-body) {
+.is-camera-moving :is(.landing-copy, .projects-bar, .projects-body, .hiw-top, .hiw-labels, .hiw-panel) {
   opacity: 0;
   transition: opacity 0.3s ease;
 }

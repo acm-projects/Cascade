@@ -12,14 +12,17 @@ import DolphinCurtain from "./DolphinCurtain";
 //   "falls" (between AI Studio, the Editor and Export): the pixel sea fades in over the screen with the 3D dolphins
 //          leaping, the next page loads behind it, and the sea fades away once that page says it's ready
 //          (see DolphinCurtain.jsx; it used to be a pixel waterfall, hence the name "falls").
-//   "rise" (Projects -> How it works): the underwater camera swims up to the bright surface, then on How it works
-//          the camera comes down onto the pond from above.
+//   "rise" (Projects or Landing -> How it works): the camera swims up / pulls away to the bright surface, then on
+//          How it works the camera comes down onto the pond from above.
+//   "pond" (How it works -> Projects): Cassie leaps off her lily pad into the pond, the camera swoops down after her
+//          into the water, and on Projects the camera keeps sinking to the sea floor (like "dive").
 // The 3D scenes do the camera part when they hear a "cascade:camera" event. This file fades the page out,
 // covers the swap with a wash of water, and fades it away again.
 const MOVES = {
   dive: { camera: 1000, washFrom: 650, hold: 100, reveal: 800, color: "dive" },
   push: { camera: 800, washFrom: 450, hold: 80, reveal: 550, color: "push" },
   rise: { camera: 1000, washFrom: 600, hold: 100, reveal: 800, color: "rise" },
+  pond: { camera: 1500, washFrom: 950, hold: 100, reveal: 800, color: "dive" },
 };
 const MAX_WAIT_MS = 4000;   // never keep someone waiting on the next page longer than this
 const FALLS = { cover: 350, reveal: 450, least: 600, most: 8000 };   // the dolphins: fade in, at least / at most hold, fade out
@@ -98,11 +101,11 @@ function LeafTransition({ children }) {
     setStyle(chosen);
     setPhase("cover");
     document.documentElement.classList.add("is-camera-moving");   // fades the page's words and buttons
-    window.dispatchEvent(new CustomEvent("cascade:camera", { detail: { move: { dive: "dive", rise: "rise" }[chosen] ?? "forward", duration: move.camera } }));
+    window.dispatchEvent(new CustomEvent("cascade:camera", { detail: { move: { dive: "dive", rise: "rise", pond: "dive" }[chosen] ?? "forward", duration: move.camera } }));
 
     const nextPageReady = Promise.race([Promise.resolve(ready).catch(() => {}), wait(MAX_WAIT_MS)]);
     await Promise.all([wait(move.camera), nextPageReady]);
-    if (chosen === "dive") window.cascadeCameraArrive = performance.now();   // Projects' camera sinks down as it appears
+    if (chosen === "dive" || chosen === "pond") window.cascadeCameraArrive = performance.now();   // Projects' camera sinks down as it appears
     if (chosen === "rise") window.cascadePondArrive = performance.now();     // the pond's camera comes down as it appears
     navigate(to, { state });
     document.documentElement.classList.remove("is-camera-moving");

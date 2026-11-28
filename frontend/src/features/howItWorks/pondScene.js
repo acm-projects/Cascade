@@ -61,7 +61,7 @@ const WATER_FRAGMENT = `
     float t = uTime;
 
     // Deeper in the middle and under the cliff, lighter in the shallows by the banks
-    float oval = length(cell / vec2(10.4, 7.54));   // the pond's size in pond.py
+    float oval = length(cell / vec2(12.48, 7.54));   // the pond's size in pond.py (POND_RX, POND_RZ)
     vec3 deep = vec3(0.07, 0.47, 0.58);
     vec3 shallow = vec3(0.34, 0.8, 0.8);
     vec3 color = mix(deep, shallow, smoothstep(0.55, 1.0, oval));
@@ -200,7 +200,7 @@ function buildDragonflies(scene) {
       const t = time * 0.35 + fly.phase;
       // Darting: mostly still, then a quick hop to a new spot
       const hop = t + Math.sin(t * 3) * 0.25;
-      const x = Math.sin(hop * 1.1) * 7.2;
+      const x = Math.sin(hop * 1.1) * 8.6;
       const z = Math.sin(hop * 0.8 + 1) * 4.2;
       const previous = fly.group.position.clone();
       fly.group.position.set(x, 1.1 + Math.sin(t * 4) * 0.15, z);
@@ -465,10 +465,53 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
     camera.updateProjectionMatrix();
     // Narrow screens: step back until the pond (about 9 either side of the middle) fits across
     const halfAcross = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
-    distance = Math.max(1, 10.8 / Math.tan(halfAcross) / CAMERA_HOME.length());
+    distance = Math.max(1, 13 / Math.tan(halfAcross) / CAMERA_HOME.length());   // keep the whole (wider) pond in view
     scene.fog.near = 30 * distance;   // the haze steps back with the camera
     scene.fog.far = 52 * distance;
     draw();
+  }
+
+  // Leaving for Projects ("dive"): Cassie leaps off her pad into the pond with a splash, and the camera swoops down
+  // after her until the water fills the screen (then LeafTransition washes over to Projects, which keeps sinking).
+  // Started by a "cascade:camera" event (components/LeafTransition.jsx).
+  let dive = null;   // { start, duration, from, splash, homeCamera, homeLook, splashed }
+  function handleCamera(event) {
+    if (event.detail?.move !== "dive" || still || dive) return;
+    queue.length = 0;
+    leap = null;
+    const from = frog ? frog.object.position.clone() : new THREE.Vector3(0, 0, 0);
+    // she jumps forward, toward you, into open water in front of her pad
+    const splash = new THREE.Vector3(from.x * 0.85, 0, from.z + 1.9);
+    dive = { start: performance.now(), duration: event.detail.duration ?? 1400, from, splash, homeCamera: camera.position.clone(), homeLook: lookAt.clone(), splashed: false };
+    if (frog) {
+      frog.object.rotation.y = Math.atan2(splash.x - from.x, splash.z - from.z);
+      frog.leap.reset();
+      frog.leap.play();
+    }
+  }
+  const ease = (p) => -(Math.cos(Math.PI * p) - 1) / 2;   // gentle at both ends, no sudden starts or stops
+  function updateDive(clock) {
+    const p = Math.min(1, (clock - dive.start) / dive.duration);
+    // Cassie: crouch, fly in an arc, then plunge under (she's gone once she's below the surface)
+    if (frog) {
+      const fly = THREE.MathUtils.clamp((p - 0.05) / 0.35, 0, 1);
+      const position = dive.from.clone().lerp(dive.splash, fly);
+      position.y = dive.from.y * (1 - fly) + Math.sin(fly * Math.PI) * 1.6 - (fly >= 1 ? (p - 0.4) * 5 : 0);
+      frog.object.position.copy(position);
+      frog.object.visible = position.y > -0.25;
+    }
+    if (p > 0.4 && !dive.splashed) {
+      dive.splashed = true;
+      water.ripple(dive.splash.x, dive.splash.z, now, 1.6);
+      water.ripple(dive.splash.x, dive.splash.z, now + 0.18, 1.2);
+      water.ripple(dive.splash.x, dive.splash.z, now + 0.36, 0.9);
+    }
+    // the camera: one smooth glide toward the splash, ending above it (not so close the water turns to big blocks),
+    // turning to look at the splash at the same pace; the blue wash then covers the change of page
+    const glide = ease(p);
+    const end = dive.splash.clone().add(new THREE.Vector3(0, 5.5, 4.5));
+    camera.position.lerpVectors(dive.homeCamera, end, glide);
+    camera.lookAt(dive.homeLook.clone().lerp(dive.splash, glide));
   }
 
   // Arriving from Projects ("rise"): the camera starts high above the pond and settles down onto it
@@ -491,7 +534,8 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
       item.object.rotation.z = item.baseZ + Math.cos(now * item.speed * 0.8 + item.phase) * item.amount;
     }
     updatePads(now, still ? 1 : delta);
-    updateFrog(delta);
+    if (dive) frog?.mixer.update(delta);
+    else updateFrog(delta);
     mouse.smoothX += (mouse.x - mouse.smoothX) * 0.04;
     mouse.smoothY += (mouse.y - mouse.smoothY) * 0.04;
     camera.position.copy(CAMERA_HOME).multiplyScalar(distance);
@@ -505,6 +549,7 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
       camera.position.z -= 6 * distance * (1 - settled);
     }
     camera.lookAt(lookAt);
+    if (dive) updateDive(clock);
     renderer.render(scene, camera);
     placeLabels();
   }
@@ -519,6 +564,7 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
   canvas.addEventListener("click", handleClick);
   if (!still) {
     window.addEventListener("pointermove", handleMouse);
+    window.addEventListener("cascade:camera", handleCamera);
     frame = requestAnimationFrame(loop);
   }
 
@@ -527,6 +573,7 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
     cancelAnimationFrame(frame);
     canvas.removeEventListener("click", handleClick);
     window.removeEventListener("pointermove", handleMouse);
+    window.removeEventListener("cascade:camera", handleCamera);
     observer.disconnect();
     const seen = new Set();
     const free = (thing) => { if (thing && !seen.has(thing)) { seen.add(thing); thing.dispose?.(); } };

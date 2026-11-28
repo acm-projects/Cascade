@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { createPondScene } from "../features/howItWorks/pondScene";
 import Icon from "../components/ui/Icon";
+import { useLeafNavigate } from "../context/leafTransitionValue";
 import "./HowItWorksPage.css";
 
 // "How it works": a 3D pond where a frog leaps across four lily pads, one per stage of Cascade.
@@ -11,25 +12,25 @@ const STAGES = [
   {
     name: "Upload",
     title: "Drop in one long video",
-    text: "A stream, a podcast, a lecture or a vlog. Upload it once and Cascade takes it from there.",
+    text: "A stream, a podcast, a lecture or a vlog. Upload it once.",
     icon: "cloud",
   },
   {
     name: "Find",
     title: "AI finds the best moments",
-    text: "On Studio Island, ask for what you want, like \"10 funny clips\". Cascade picks them out, and you keep the ones you like.",
+    text: "Ask for what you want, like \"10 funny clips\". Keep the ones you like.",
     icon: "sparkles",
   },
   {
     name: "Edit",
     title: "Make each clip yours",
-    text: "In the Editor, trim, reframe for phones, and add captions, B-roll and music.",
+    text: "Trim, reframe for phones, add captions, B-roll and music.",
     icon: "scissors",
   },
   {
     name: "Post",
-    title: "A week of content",
-    text: "Export every clip ready for TikTok, Reels and Shorts. One video in, a week of posts out.",
+    title: "Post a week of content",
+    text: "Export every clip for TikTok, Reels and Shorts.",
     icon: "send",
   },
 ];
@@ -39,6 +40,15 @@ function HowItWorksPage() {
   const labelRefs = useRef([]);
   const sceneRef = useRef(null);
   const [stage, setStage] = useState(1);   // the pad the frog is sitting on
+  const leafNavigate = useLeafNavigate();
+
+  // Back to projects and Start: Cassie dives into the pond and the camera follows her down to the projects
+  // underwater. (Cmd/Ctrl-click and middle-click still open it the normal way, e.g. in a new tab.)
+  function diveToProjects(event) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    leafNavigate("/projects", { style: "pond", ready: import("../features/landing3d/underwaterScene") });
+  }
 
   useEffect(() => {
     const holder = holderRef.current;
@@ -83,7 +93,7 @@ function HowItWorksPage() {
 
       <header className="hiw-top">
         <h1 className="hiw-title">How it works?</h1>
-        <Link to="/projects" className="hiw-back"><Icon name="undo" /> Back to projects</Link>
+        <Link to="/projects" className="hiw-back" onClick={diveToProjects}><Icon name="undo" /> Back to projects</Link>
       </header>
 
       {/* The stage tags; the 3D scene moves each one next to its lily pad */}
@@ -91,7 +101,7 @@ function HowItWorksPage() {
         {STAGES.map((item, i) => (
           <button key={item.name} type="button" ref={(el) => { labelRefs.current[i] = el; }}
             className={`hiw-tag${stage === i + 1 ? " active" : ""}`} onClick={() => goTo(i + 1)}>
-            Stage {i + 1}
+            {i + 1} · {item.name}
           </button>
         ))}
       </div>
@@ -119,7 +129,7 @@ function HowItWorksPage() {
                 Hop <Icon name="chevronRight" />
               </button>
             ) : (
-              <Link to="/projects" className="hiw-arrow hiw-next">Start <Icon name="arrowRight" /></Link>
+              <Link to="/projects" className="hiw-arrow hiw-next" onClick={diveToProjects}>Start <Icon name="arrowRight" /></Link>
             )}
           </div>
         </div>
