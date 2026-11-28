@@ -46,9 +46,11 @@ SMOOTH_ANGLE = math.radians(42)   # edges flatter than this are shaded smooth, s
 # Pick with  -- --kit camera  on the command line; each kit has its own files, so both stay ready:
 #   director -> frog_director.blend / public/models/frog_director.glb
 #   camera   -> frog_camera.blend   / public/models/frog_camera.glb
+#   none     -> frog_cassie.blend   / public/models/frog_cassie.glb  (just her, no kit: the frog that hops across
+#               the lily pads on the "How it works" page, features/howItWorks/pondScene.js)
 # The website picks one in features/landing3d/mascotScene.js (CASSIE_KIT).
 CHOSEN_KIT = sys.argv[sys.argv.index("--kit") + 1] if "--kit" in sys.argv else "director"
-NAME = {"director": "frog_director", "camera": "frog_camera"}[CHOSEN_KIT]
+NAME = {"director": "frog_director", "camera": "frog_camera", "none": "frog_cassie"}[CHOSEN_KIT]
 BLEND_PATH = os.path.join(HERE, f"{NAME}.blend")
 GLB_PATH = os.path.join(HERE, "..", "public", "models", f"{NAME}.glb")
 PREVIEW_DIR = os.path.join(HERE, "previews")
@@ -216,20 +218,23 @@ def preview():
 
 
 if __name__ == "__main__":
+    parts = frog.build()
     if CHOSEN_KIT == "camera":
-        parts = add_camera_kit(frog.build())
-    else:
-        parts = add_kit(frog.build())
+        parts = add_camera_kit(parts)
+    elif CHOSEN_KIT == "director":
+        parts = add_kit(parts)
     smooth_shading()
     frog.animate_idle(parts)
     if CHOSEN_KIT == "camera":
         animate_record(parts)
         frog.reset(parts)
         parts["record_light"].scale = (1, 1, 1)
-    else:
+    elif CHOSEN_KIT == "director":
         animate_clap(parts)
         frog.reset(parts)
         parts["clap_stick"].rotation_euler = (0, 0, 0)
+    else:
+        frog.reset(parts)
     frog.animate_leap(parts)
     frog.reset(parts)
     if "--preview" in sys.argv:

@@ -4,7 +4,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 
 // The 3D pond on the "How it works" page: a frog leaps across four lily pads, one per stage of Cascade.
 // The pond (banks, cliff, plants, the pads and their lotus flowers) is made in Blender: frontend/blender/pond.py.
-// The frog is made in Blender too: frontend/blender/frog.py, with an "Idle" loop and a "Leap" clip.
+// The frog is Cassie, made in Blender too: frontend/blender/frog_director.py --kit none (built on frog.py), with an "Idle" loop and a "Leap" clip.
 // Drawn here, because they move: the water, the waterfall, ripples, dragonflies, and the frog's path through the air.
 //
 // createPondScene(canvas, { still, labels, onStage }) starts it. It returns
@@ -14,7 +14,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 // In the world: +x is right, +y is up, +z comes toward you. The water's surface is at y = 0.
 
 const POND_URL = "/models/pond.glb";
-const FROG_URL = "/models/frog.glb";
+const FROG_URL = "/models/frog_cassie.glb";   // Cassie, our mascot (blender/frog_director.py --kit none)
 const STAGES = 4;
 const LEAP_SECONDS = 0.8;   // the length of the frog's "Leap" clip
 // The waterfall pours through a notch in the back cliff (the same numbers as pond.py)
