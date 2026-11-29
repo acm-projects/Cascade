@@ -242,6 +242,8 @@ def sound_of(request):
     if get(r'clip sound'): out['bed'] = float(get(r'clip sound').group(1))
     if re.search(r'fade(?:s)? (?:out|to black) at the end', text, re.I): out['fade_out'] = True
     if re.search(r'music (?:plays )?(?:full |all the way )?to the (?:very )?end', text, re.I): out['music_tail'] = .08
+    fades = re.search(r'music fades? (?:out )?(?:over )?([\d.]+)', text, re.I)   # 'music fades out over 0.5': to nothing, not a stop
+    if fades: out['music_tail'] = float(fades.group(1))
     downs = re.findall(r'pitch down at ([\d.]+) for ([\d.]+)', text, re.I)
     if downs: out['pitch_downs'] = [(float(a), float(b)) for a, b in downs]
     blur = re.search(r'blur (?:out|to black) at the end ([\d.]+)', text, re.I)

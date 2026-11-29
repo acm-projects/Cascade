@@ -1072,6 +1072,13 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
             music[:n] += bed[:n]*plan.bed*float(np.sqrt((music[:n]**2).mean())/(np.sqrt((bed[:n]**2).mean())+1e-9))
         under = (plan.music_under_voice_db if plan.music_under_voice_db is not None
                  else settings.get('mix.montage_music_under_voice_db', -9.))+options.music_db
+    if timing and plan.exact and plan.music_tail >= .3:   # a slow fade at the end takes the clips' own sound down with the song, to nothing
+        def faded(x):
+            end = min(len(x), int(main_end*score.SR)); tail = min(end, int(plan.music_tail*score.SR))
+            x = x.copy(); ramp = np.linspace(1, 0, tail, dtype=np.float32)
+            x[end-tail:end] *= ramp.reshape((-1,)+(1,)*(x.ndim-1)); x[end:] = 0
+            return x
+        voice, fx = faded(voice), faded(fx)
     lufs, peak = score.mix(voice, music, fx, 0, wav, ffmpeg, music_under=under,
                            stamp=score.stamp_audio(stamp.DURATION) if options.stamp else None, stamp_at=main_end)
     lap('sound')
