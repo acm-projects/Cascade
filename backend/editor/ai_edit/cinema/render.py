@@ -923,6 +923,8 @@ class Composer:
                     sp = self._sprite(('bigtitle', o.data['text'], H), lambda: look.text_sprite(o.data['text'], f, fill=(255, 255, 255), shadow=.8, tracking=-int(f.size*.03)))
                     p = max(0., (t-o.t0-.3)/max(.01, o.t1-o.t0-.3))
                     look.paste(frame, sp, W/2, H*.5, alpha=k, scale=(1.25-.25*k)*(1+7*p**2.2))
+                    white = min(1., max(0., (p-.45)/.35))   # flying into the letters' white: the screen ends all white
+                    if white: frame[:] = (frame*(1-white)+255*white).astype(np.uint8)
                     continue
                 side = -1 if o.data.get('n', 0) % 2 == 0 else 1   # each word slides in from the other side, zooming down
                 drift = (t-o.t0)*W*.02*side                         # and keeps drifting a little while it stays
@@ -1148,9 +1150,11 @@ def opener_frames(word, footage, duration=OPENER, ffmpeg='ffmpeg'):
         reader.close()
 
 
-def encode(frames_iter, audio, out, ffmpeg='ffmpeg'):
+def encode(frames_iter, audio, out, ffmpeg='ffmpeg', plain_from=None):
+    """`plain_from`: the second the vignette and grain stop (an ending that turns pure white stays pure white)."""
+    until = f":enable='lt(t,{plain_from:.3f})'" if plain_from is not None else ''
     cmd = [ffmpeg, '-nostdin', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{look.W}x{look.H}', '-r', str(FPS), '-i', '-',
-           '-i', str(audio), '-map', '0:v', '-map', '1:a', '-vf', 'vignette=angle=0.45:mode=forward,noise=c0s=4:c0f=t+u',
+           '-i', str(audio), '-map', '0:v', '-map', '1:a', '-vf', f'vignette=angle=0.45:mode=forward{until},noise=c0s=4:c0f=t+u{until}',
            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k',
            '-movflags', '+faststart', '-shortest', str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)

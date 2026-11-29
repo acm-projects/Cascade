@@ -1093,7 +1093,8 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
         last = composer.last if composer.last is not None else np.zeros((H, W, 3), np.uint8)
         if options.stamp: yield from stamp.frames(last)
     try:
-        render.encode(all_frames(), wav, out, ffmpeg)
+        white = next((o for o in overlays if o.kind == 'bigword' and o.data.get('zoom')), None)   # it ends all white
+        render.encode(all_frames(), wav, out, ffmpeg, plain_from=white.t0+.45*(white.t1-white.t0-.3)+.3 if white else None)
     finally:
         for clip in made: clip.unlink(missing_ok=True)
     wav.unlink(missing_ok=True)
