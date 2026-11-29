@@ -255,9 +255,10 @@ def words_of(request):
     """Big white words a request times: 'Words: ONE at 0.04, TWO at 0.76, THREE at 1.24 until 1.64'."""
     m = re.search(r'words\s*:\s*(.+)', request or '', re.I)
     if not m: return {}
-    pairs = re.findall(r'([A-Z][A-Z!]+)\s+at\s+([\d.]+)', m.group(1))
+    pairs = re.findall(r'([A-Z][A-Z! ]*[A-Z!])\s+at\s+([\d.]+)', m.group(1))   # 'TEAM CASCADE at 14.16 zoom' works too
     until = re.search(r'until\s+([\d.]+)', m.group(1))
-    return {'big_words': [(w, float(a)) for w, a in pairs], **({'big_words_until': float(until.group(1))} if until else {})}
+    return {'big_words': [(w, float(a)) for w, a in pairs], **({'big_words_until': float(until.group(1))} if until else {}),
+            **({'big_words_zoom': True} if re.search(r'\bzoom', m.group(1), re.I) else {})}
 
 
 def paper_of(request, opener):

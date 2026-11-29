@@ -918,6 +918,12 @@ class Composer:
                 f = look.TIGHT(int(H*.2), 900)
                 sp = self._sprite(('bigword', o.data['text'], H), lambda: look.text_sprite(o.data['text'], f, fill=(255, 255, 255), shadow=.8, tracking=-int(f.size*.03)))
                 k = _ease(min(1., (t-o.t0)/.18))
+                if o.data.get('zoom'):   # the title: lands big in the middle, then the camera flies into it to the end
+                    if f.getlength(o.data['text']) > W*.86: f = look.TIGHT(int(f.size*W*.86/f.getlength(o.data['text'])), 900)
+                    sp = self._sprite(('bigtitle', o.data['text'], H), lambda: look.text_sprite(o.data['text'], f, fill=(255, 255, 255), shadow=.8, tracking=-int(f.size*.03)))
+                    p = max(0., (t-o.t0-.3)/max(.01, o.t1-o.t0-.3))
+                    look.paste(frame, sp, W/2, H*.5, alpha=k, scale=(1.25-.25*k)*(1+7*p**2.2))
+                    continue
                 side = -1 if o.data.get('n', 0) % 2 == 0 else 1   # each word slides in from the other side, zooming down
                 drift = (t-o.t0)*W*.02*side                         # and keeps drifting a little while it stays
                 look.paste(frame, sp, W/2+side*(1-k)*W*.18+drift, H*.5, alpha=k, scale=1.3-.3*k+.04*(t-o.t0))

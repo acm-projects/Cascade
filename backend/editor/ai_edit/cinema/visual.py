@@ -142,6 +142,7 @@ class VisualPlan(BaseModel):
     # big white words, one at a time, each from its second until the next (a count: ONE, TWO, THREE)
     big_words: list[tuple[str, float]] = Field(default_factory=list, max_length=12)
     big_words_until: float = 0  # when the last word goes
+    big_words_zoom: bool = False  # the last word lands huge and the edit ends zooming into it
     # stretches of the song replaced by another stretch of it (a word to hide), beat for beat: (edit second, song second, seconds)
     music_patches: list[tuple[float, float, float]] = Field(default_factory=list, max_length=8)
     music_tail: float = Field(default=.9, ge=.02, le=3)   # how long the song fades at the very end
@@ -919,7 +920,8 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
     if plan.blur_out: overlays.append(Overlay(max(0., t-plan.blur_out), t+.01, 'blurout'))
     for k, (word, at) in enumerate(plan.big_words):   # ONE, TWO, THREE: big, white, one at a time
         until = plan.big_words[k+1][1] if k+1 < len(plan.big_words) else (plan.big_words_until or at+.5)
-        overlays.append(Overlay(at, until, 'bigword', {'text': word, 'n': k}))
+        zoom = plan.big_words_zoom and k == len(plan.big_words)-1
+        overlays.append(Overlay(at, until, 'bigword', {'text': word, 'n': k, 'zoom': zoom}))
     if plan.paper_end:   # the ending wraps back onto the paper, its words returning
         overlays.append(Overlay(max(0., t-plan.paper_end), t+.01, 'paperout',
                                 {'top': plan.paper_top, 'bottom': plan.paper_bottom, 'top_at': 0., 'bottom_at': 0., 'boil': True}))
