@@ -85,6 +85,13 @@ class VisualShot(BaseModel):
     fx: Literal['', 'sticker', 'redcut', 'scribble', 'polaroid', 'boomerang', 'colorize', 'pan_left', 'pan_right', 'spin', 'freeze'] = ''
     freeze_at: float = Field(default=.5, ge=0, le=10)   # seconds into the shot where a freeze holds
     rip_in: bool = False   # the last picture tears away along a ragged paper edge as this one lands
+    # a small name caption beside someone ('LEO WANG' with '@handle' under it), or a title ('a vlog by' over 'ROAD TRIP')
+    name: str = Field(default='', max_length=40)
+    name_small: str = Field(default='', max_length=40)
+    name_above: bool = False   # the small line sits over the name, not under it
+    name_x: float = Field(default=.12, ge=0, le=1)   # the caption's left edge (its middle when name_center), across the frame
+    name_y: float = Field(default=.6, ge=0, le=1)
+    name_center: bool = False
 
 
 class VisualPlan(BaseModel):
@@ -872,6 +879,8 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
         if v.fx: shots[-1].fx = v.fx
         if v.fx == 'freeze': shots[-1].freeze_at = v.freeze_at
         if v.rip_in and n: overlays.append(Overlay(t, t+min(.28, dur*.8), 'rip'))
+        if v.name: overlays.append(Overlay(t, t+dur, 'name', {'text': v.name, 'small': v.name_small, 'above': v.name_above,
+                                                              'x': v.name_x, 'y': v.name_y, 'center': v.name_center}))
         if v.zoom == 'dive': shots[-1].ease_in = True   # the whole subject first, then the plunge
         if v.silhouette:
             overlays.append(Overlay(t, min(t+dur, t+.55), 'silhouette'))

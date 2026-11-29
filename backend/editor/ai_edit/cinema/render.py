@@ -902,6 +902,17 @@ class Composer:
         for o in active:
             if o.kind == 'lyric': self._lyric(frame, t, o)
             if o.kind == 'whisper': self._whisper(frame, t, o)
+            if o.kind == 'name':   # a small name caption: bold white name, a faint line over or under it
+                W, H = look.W, look.H
+                f, g = look.TIGHT(int(H*.034), 800), look.SANS(int(H*.019), 450)
+                big = self._sprite(('name', o.data['text'], H), lambda: look.text_sprite(o.data['text'], f, fill=(255, 255, 255), shadow=.45))
+                k = min(1., (t-o.t0)/.08)
+                x, y = o.data['x']*W, o.data['y']*H
+                look.paste(frame, big, x if o.data['center'] else x+f.getlength(o.data['text'])/2, y, alpha=k)
+                if o.data['small']:
+                    small = self._sprite(('namesmall', o.data['small'], H), lambda: look.text_sprite(o.data['small'], g, fill=(215, 215, 215), shadow=.3))
+                    dy = -H*.032 if o.data['above'] else H*.03
+                    look.paste(frame, small, x if o.data['center'] else x+g.getlength(o.data['small'])/2, y+dy, alpha=.72*k)
             if o.kind == 'bigword':   # a count word: big, heavy, white, landing with a small pop
                 W, H = look.W, look.H
                 f = look.TIGHT(int(H*.2), 900)

@@ -149,6 +149,15 @@ def build(request, footage, out, end, reference_start=0., pad=.25, ffmpeg='ffmpe
             shot.panel_ends = [round(x+length+pad-.02, 3) for x in [a]+at]
             z = re.search(r'zoom\s+([\d. ]+)', r['note'], re.I)
             if z: shot.panel_zoom = [float(v) for v in z.group(1).split()][:len(shot.panels)+1]
+        named = re.search(r'name\s+["\u201c]([^"\u201d]+)["\u201d]', r['note'], re.I)
+        if named:   # 'name "LEO WANG" small "@handle" at 0.62 0.55' (add 'above' to put the small line on top, 'centered')
+            shot.name = named.group(1)
+            small = re.search(r'small\s+["\u201c]([^"\u201d]+)["\u201d]', r['note'], re.I)
+            if small: shot.name_small = small.group(1)
+            place = re.search(r'name\b.*?\bat\s+([\d.]+)\s+([\d.]+)', r['note'], re.I)
+            if place: shot.name_x, shot.name_y = float(place.group(1)), float(place.group(2))
+            shot.name_above = bool(re.search(r'\babove\b', r['note'], re.I))
+            shot.name_center = bool(re.search(r'\bcent(?:er|re)d?\b', r['note'], re.I))
         spot = re.search(r'focus at ([\d.]+)\s+([\d.]+)', r['note'], re.I)
         who = None if spot else re.search(r'focus(?:es|ed)? on (?:the )?(.+?)(?: only)?(?:[,.;]|$)', r['note'], re.I)
         if spot:   # "focus at 0.40 0.18": a close-up that brings that point (across, down) to the middle
