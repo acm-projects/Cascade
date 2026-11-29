@@ -43,7 +43,8 @@ const CAST = [
 
 const between = ([low, high]) => low + Math.random() * (high - low);
 
-export function createCreatures(canvas) {
+// without: kinds to leave out, e.g. ["squid", "glow"] (the Trends header has no squid)
+export function createCreatures(canvas, { without = [] } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: "low-power" });
   renderer.setPixelRatio(1);   // WaterFlow sizes the canvas itself (lower than the screen, for blocky edges)
   renderer.setClearColor(0x000000, 0);
@@ -224,7 +225,7 @@ export function createCreatures(canvas) {
     return { halfW: halfH * aspect, halfH, centerY: (LOOK_Y * (CAM_Z - z)) / CAM_Z };
   };
 
-  const actors = CAST.map((spec) => {
+  const actors = CAST.filter((spec) => !without.includes(spec.kind)).map((spec) => {
     const root = new THREE.Group();
     root.scale.setScalar(spec.scale ?? 1);
     scene.add(root);

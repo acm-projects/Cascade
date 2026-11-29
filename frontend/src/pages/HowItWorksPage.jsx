@@ -139,9 +139,10 @@ function HowItWorksPage() {
             <Icon name="chevronRight" className="hiw-flip" /> Back
           </button>
           <span>{stage} / {STAGES.length}</span>
-          <button type="button" onClick={() => goTo(stage + 1)} disabled={stage === STAGES.length}>
-            Hop <Icon name="chevronRight" />
-          </button>
+          {/* On the last stage there's nowhere left to hop: Cassie dives into the pond and down to the projects */}
+          {stage < STAGES.length
+            ? <button type="button" onClick={() => goTo(stage + 1)}>Hop <Icon name="chevronRight" /></button>
+            : <button type="button" onClick={diveToProjects}>Dive in <Icon name="chevronRight" /></button>}
         </nav>
       </aside>
     </div>

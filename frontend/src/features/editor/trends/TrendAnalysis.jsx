@@ -15,7 +15,8 @@ import Guide from './TrendGuide';
 import Viral from './TrendViral';
 import { EditVideo, ReferenceVideo } from './TrendVideos';
 import { AudioChart, PacingChart, ShotTimeline } from './TrendCharts';
-import { ChangePreview, TodoList } from './TrendReview';
+import { ChangePreview } from './TrendReview';
+import TrendSections from './TrendSections';
 import usePreview from './usePreview';
 import { clock, countWhere, editCues, editFindings, kept, measuredVideo, musicSpans, range, secs } from './trendMetrics';
 import { useReveal, useSimpleMotion } from './motion';
@@ -94,6 +95,7 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
   const [audio, setAudio] = useState('edit'); // whose sound is on
   const [accepted, setAccepted] = useState([]);
   const [startAt, setStartAt] = useState(null); // open the next reference at this second
+  const [more, setMore] = useState(false); // "See the numbers" (charts, trending videos, side by side) is open
   const alive = useRef(true);
 
   // ---------- data (same endpoints the Trends popup used) ----------
@@ -190,7 +192,7 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
     : 'Your edit is about as loud as the trending videos.';
 
   const toOutput = useCallback(at => (Number.isFinite(at) && kept(at, state) ? time.output(at) : null), [state, time]);
-  const top = suggestions.slice(0, 3).map(s => {
+  const ideas = suggestions.map(s => {
     const out = toOutput(s.at);
     const when = ['captions', 'pause_removal'].includes(s.technique) || out == null ? null : s.technique === 'hook' ? [0, out] : [out, null];
     const cited = s.source_ids.length;
@@ -212,15 +214,18 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
     setAudio(who);
     if (who === 'edit') refVideo.current?.pause(); else editVideo.current?.pause();
   }, []);
+  // Playing a moment opens "See the numbers" (where the videos are) and scrolls down to them
+  function toWorkspace(then) {
+    setMore(true);
+    requestAnimationFrame(() => { workspace.current?.scrollIntoView({ behavior: simple ? 'auto' : 'smooth', block: 'start' }); then?.(); });
+  }
   function seekEdit(t) {
     setAudio('edit'); refVideo.current?.pause();
-    workspace.current?.scrollIntoView({ behavior: simple ? 'auto' : 'smooth', block: 'start' });
-    editVideo.current?.seek(t, true);
+    toWorkspace(() => editVideo.current?.seek(t, true));
   }
   function seekRef(t) {
     setAudio('reference'); editVideo.current?.pause();
-    workspace.current?.scrollIntoView({ behavior: simple ? 'auto' : 'smooth', block: 'start' });
-    refVideo.current?.seek(t, true);
+    toWorkspace(() => refVideo.current?.seek(t, true));
   }
   function compareOpenings() { editVideo.current?.restart(); refVideo.current?.restart(); }
   function openEditor(t) {
@@ -263,7 +268,24 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
       {!running && <button type="button" className="btn btn-small btn-primary" onClick={() => analyze()} disabled={!state}><Icon name="sparkles" /> Analyze clip</button>}
     </section>
     : <>
-      {/* 1. The verdict: Cassie's summary and three big You vs. Trending scorecards */}
+      {/* Two short sections: what to change in the editing, and in the sound (TrendSections.jsx) */}
+      <Guide tone="done" className="ta-intro">{examples.length
+        ? `I compared your edit with ${examples.length} trending video${examples.length === 1 ? '' : 's'} like it. Here’s what to try, in two parts: the editing and the sound.`
+        : 'No trending videos could be measured this time, so these are my own ideas for your edit.'}</Guide>
+      <TrendSections suggestions={ideas} onSeek={seekEdit} onOpenEditor={openEditor} canPreview={Boolean(change)} accepted={accepted}
+        previewing={review.previewing} onPreview={review.open}
+        m={{
+          youShot: editM?.avgShot != null ? secs(editM.avgShot) : null, trendShot: avgRange ? rangeText(avgRange) : null, paceSlow,
+          firstCut: editFirstCut, firstCutText: editFirstCut != null ? secs(editFirstCut) : null,
+          fastOpen: fastOpen.of ? `${fastOpen.hits} of ${fastOpen.of} cut in 3 s` : null,
+          loud: editLoud, refLoud, loudGap, hasMusic: f.hasMusic, conflicts: f.conflicts.length,
+          sfx: (state?.audio || []).filter(item => item.track === 'sfx').length,
+        }} />
+      <ChangePreview preview={review.preview} projectId={projectId} clip={clip} info={info} state={state} onAccept={accept} onClose={review.close} />
+
+      {/* Everything else, closed until you ask for it: the summary, scorecards, charts, the trending videos and side by side */}
+      <details className="ta-more" open={more} onToggle={e => setMore(e.currentTarget.open)}>
+        <summary><Icon name="chevronDown" /> See the numbers and the trending videos</summary>
       <Reveal scrollRef={scrollRef} className="ta-section ta-verdict" aria-labelledby="ta-verdict-title">
         <h2 id="ta-verdict-title" className="ta-big-title">How your edit compares</h2>
         <Guide tone="done">{view.summary}</Guide>
@@ -286,15 +308,6 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
         </div>
         {strengths.length > 0 && <div className="ta-keep"><h3><Icon name="checkCircle" /> Keep doing</h3>
           <ul>{strengths.map(item => <li key={item.text}>{item.text}</li>)}</ul></div>}
-      </Reveal>
-
-      {/* 2. The to-do list */}
-      <Reveal scrollRef={scrollRef} className="ta-section ta-advice" aria-labelledby="ta-todo-title">
-        <header className="ta-section-head"><div><h2 id="ta-todo-title" className="ta-big-title">Your to-do list</h2></div>
-          <p className="ta-muted ta-head-note">Preview any change on your clip first. Nothing changes until you accept it, and Undo reverses it.</p></header>
-        {top.length ? <TodoList items={top} onSeek={seekEdit} onOpenEditor={openEditor} canPreview={Boolean(change)} accepted={accepted}
-          previewing={review.previewing} onPreview={review.open} /> : <p className="ta-unavailable">No changes were suggested for this edit.</p>}
-        <ChangePreview preview={review.preview} projectId={projectId} clip={clip} info={info} state={state} onAccept={accept} onClose={review.close} />
       </Reveal>
 
       {/* 3. The graphs, each with its takeaway in one sentence */}
@@ -362,6 +375,8 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
         </div>
       </Reveal>
 
+      </details>
+
       <footer className="ta-footnote">
         <p>{result.coverage || 'YouTube references only.'} This is guidance, not a prediction of how your clip will perform.</p>
         {view.evidenceWarning && <p>{view.evidenceWarning}</p>}
@@ -378,7 +393,6 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
       <header className="ta-hero ta-hero-compact">
         <WaterFlow within deep />
         <div className="ta-hero-copy">
-          <small className="ta-eyebrow ta-eyebrow-light">Trends · {clip.title || 'This clip'}</small>
           <h1 id="ta-title">Your edit vs. <span>what’s trending</span></h1>
         <form className="ta-controls" onSubmit={e => { e.preventDefault(); analyze(); }}>
           <label className="ta-field"><span>Edited video</span>

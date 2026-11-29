@@ -440,11 +440,18 @@
   display: block;
   width: 100%;
   height: clamp(110px, 26vh, 220px);
-  object-fit: contain;
   filter: drop-shadow(0 8px 10px rgba(2, 29, 49, .28));
-  transform-origin: 50% 65%;
-  animation: cassie-underwater-float 5.5s ease-in-out infinite;
 }
+/* Cassie swimming in 3D (components/CassieSwimmer.jsx); the flat picture shows until she's ready */
+.cassie-swimmer { position: relative; }
+.cassie-swimmer-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cassie-swimmer-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transform: scaleX(-1);   /* facing right, like the 3D Cassie */
+}
+.cassie-swimmer.is-ready .cassie-swimmer-fallback { visibility: hidden; }
 
 .projects-diver-bubbles {
   position: absolute;
@@ -466,10 +473,6 @@
 }
 .projects-diver-bubbles span:nth-child(2) { right: 18%; width: 5px; height: 5px; animation-delay: 1.4s; }
 .projects-diver-bubbles span:nth-child(3) { right: 10%; width: 9px; height: 9px; animation-delay: 2.8s; }
-@keyframes cassie-underwater-float {
-  0%, 100% { transform: translateY(3px) rotate(-1.5deg); }
-  50% { transform: translateY(-5px) rotate(1.5deg); }
-}
 @keyframes cassie-diver-bubble {
   0% { opacity: 0; transform: translate(0, 0) scale(.7); }
   15% { opacity: .65; }
@@ -477,7 +480,6 @@
   100% { opacity: 0; transform: translate(-12px, -90px) scale(1.2); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .projects-diver-image { animation: none; }
   .projects-diver-bubbles { display: none; }
 }
 

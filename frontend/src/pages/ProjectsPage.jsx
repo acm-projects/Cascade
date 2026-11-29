@@ -16,6 +16,7 @@ import EmptyState from "../components/ui/EmptyState";
 import Modal from "../components/ui/Modal";
 import Spinner from "../components/ui/Spinner";
 import { useToast } from "../components/ui/ToastContext";
+import CassieSwimmer from "../components/CassieSwimmer";
 
 // icon: simple line drawings (24 x 24, drawn in the text color), the same style as the landing page icons
 const views = [
@@ -316,8 +317,7 @@ export default ProjectsPage;
 function CassieDiver() {
   return (
     <div className="projects-diver">
-      <img src="/images/cassie-diving.png" alt="Cassie waving in her diving goggles, snorkel and yellow fins"
-        className="projects-diver-image" decoding="async" />
+      <CassieSwimmer className="projects-diver-image" />
       <span className="projects-diver-bubbles" aria-hidden="true">
         <span /><span /><span />
       </span>

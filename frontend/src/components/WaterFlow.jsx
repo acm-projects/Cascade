@@ -165,7 +165,7 @@ function WaterFlow({ within = false, deep = false }) {
     import("./seaCreatures").then(({ createCreatures }) => {
       if (closed) return;
       try {
-        creatures = createCreatures(creatureCanvas);
+        creatures = createCreatures(creatureCanvas, { without: deep ? ["squid", "glow"] : [] });   // no squid in the Trends header
         resize();
       } catch {
         creatureCanvas.remove();   // no WebGL: just the water (or the plain blue) and the particles

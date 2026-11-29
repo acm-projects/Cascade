@@ -230,6 +230,10 @@ export function createPondScene(canvas, { still = false, labels = [], portal = n
   const lookAt = new THREE.Vector3(0, 0, -0.6);   // the same camera as pond.py's preview
   const CAMERA_HOME = new THREE.Vector3(0, 15, 14);
   let distance = 1;   // how far back the camera steps (narrow screens step back further)
+  // The camera follows Cassie: it sits this far behind and above her, and glides after her as she hops
+  const FOLLOW = new THREE.Vector3(1.3, 7.4, 9.4);
+  const follow = new THREE.Vector3(0, 0, -0.6);   // the spot the camera is following (eases toward Cassie)
+  let following = false;                          // false until Cassie is here: then it starts right on her
 
   scene.add(new THREE.HemisphereLight("#fff8e6", "#4f7a4a", 1.6));
   const sun = new THREE.DirectionalLight("#fff1d6", 2.3);
@@ -438,7 +442,7 @@ export function createPondScene(canvas, { still = false, labels = [], portal = n
       const x = (projected.x * 0.5 + 0.5) * width;
       const y = (-projected.y * 0.5 + 0.5) * height;
       label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(0, -50%)`;
-      label.style.opacity = "1";
+      label.style.opacity = Math.abs(projected.x) < 1.05 && Math.abs(projected.y) < 1.05 ? "1" : "0";
     });
     if (portal && pads[current]) {
       const pad = pads[current];
@@ -448,9 +452,10 @@ export function createPondScene(canvas, { still = false, labels = [], portal = n
       const y = (-projected.y * 0.5 + 0.5) * height;
       const w = portal.offsetWidth;
       const h = portal.offsetHeight;
+      const gap = Math.max(90, width * 0.09);   // the camera keeps Cassie in the middle, so leave room for her
       const left = width <= 640
         ? (x > width / 2 ? width - w - 16 : 16)
-        : (x > width / 2 ? x - w - 36 : x + 64);
+        : (x > width / 2 ? x - w - gap : x + gap);   // beside Cassie, not over her
       portal.style.left = `${Math.max(16, Math.min(width - w - 16, left))}px`;
       portal.style.top = `${Math.max(width <= 640 ? 88 : 110, Math.min(height - h - 16, y - h - 30))}px`;
       portal.style.visibility = leap || dive ? "hidden" : "visible";
@@ -512,7 +517,7 @@ export function createPondScene(canvas, { still = false, labels = [], portal = n
     queue.length = 0;
     leap = null;
     if (frog) {
-      frog.divingGear.forEach((part) => { part.visible = true; });
+      // no diving gear here: she only wears it underwater, on the Projects page (components/CassieSwimmer.jsx)
       frog.leap.reset().setEffectiveWeight(1).play();
       frog.idle.fadeOut(0.08);
     }
@@ -580,10 +585,22 @@ export function createPondScene(canvas, { still = false, labels = [], portal = n
     else updateFrog(delta);
     mouse.smoothX += (mouse.x - mouse.smoothX) * 0.04;
     mouse.smoothY += (mouse.y - mouse.smoothY) * 0.04;
-    camera.position.copy(CAMERA_HOME).multiplyScalar(distance);
-    camera.position.x += mouse.smoothX * 0.9 + Math.sin(now * 0.12) * 0.3;
-    camera.position.y -= mouse.smoothY * 0.5;
-    camera.position.z += Math.sin(now * 0.1) * 0.2;
+    // Follow Cassie: ease toward her, only a little of each jump's height so the view doesn't bounce
+    if (frog) {
+      const at = frog.object.position;
+      const target = new THREE.Vector3(at.x, 0.3 + Math.max(0, at.y) * 0.25, at.z);
+      // mid-hop, look a little ahead to where she'll land, so she stays well in view
+      if (leap) target.lerp(seat(leap.to).setY(target.y), 0.35);
+      if (!following || still) follow.copy(target);
+      else follow.lerp(target, 1 - Math.pow(0.004, delta));
+      following = true;
+    }
+    lookAt.copy(follow);
+    const step = camera.aspect < 1 ? 1.45 : 1;   // narrow screens step back a little
+    camera.position.copy(follow).addScaledVector(FOLLOW, step);
+    camera.position.x += mouse.smoothX * 0.6 + Math.sin(now * 0.12) * 0.15;
+    camera.position.y -= mouse.smoothY * 0.35;
+    camera.position.z += Math.sin(now * 0.1) * 0.1;
     if (arrive) {
       const p = Math.min(1, (clock - arrive.start) / arrive.duration);
       const settled = 1 - Math.pow(1 - p, 3);   // fast at first, settling gently

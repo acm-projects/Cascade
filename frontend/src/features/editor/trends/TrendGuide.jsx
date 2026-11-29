@@ -1,10 +1,12 @@
 import Mascot from '../../../components/Mascot';
+import Cassie from '../../../components/Cassie';
 
 // Cascade's frog walks the user through the analysis: a mascot with a speech bubble.
-//   big  - the full, idling frog (top of the window); otherwise just its head (beside each step)
-export default function Guide({ children, big = false, tone = 'info', live = false }) {
-  return <div className={`ta-guide${big ? ' ta-guide-big' : ''} ta-guide-${tone}`}>
-    <span className="ta-guide-mascot">{big ? <Mascot variant="full" size={170} /> : <Mascot variant="head" size={52} />}</span>
+//   big  - the full, idling frog (top of the window); otherwise her round profile picture, like in the AI Editor chat
+//   className - extra classes (e.g. spacing)
+export default function Guide({ children, big = false, tone = 'info', live = false, className = '' }) {
+  return <div className={`ta-guide${big ? ' ta-guide-big' : ''} ta-guide-${tone} ${className}`}>
+    <span className="ta-guide-mascot">{big ? <Mascot variant="full" size={170} /> : <span className="ta-guide-avatar"><Cassie variant="head" size={44} /></span>}</span>
     <p className="ta-bubble" role={live ? 'status' : undefined}>{children}</p>
   </div>;
 }

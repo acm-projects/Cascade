@@ -43,9 +43,11 @@
 
 .landing-headline {
   color: #fffdf3;
-  font-family: var(--font-heading);
-  font-size: min(2.9vw, 5vh);
-  line-height: 1.15;
+  font-family: "Fredoka", sans-serif;   /* softer and rounder than the chunky title above it */
+  font-weight: 600;
+  font-size: min(1.8vw, 3.1vh);
+  letter-spacing: 0.01em;
+  line-height: 1.2;
   text-shadow:
     0 0.25vh 0 #0b4257,
     0 0 1.2vh rgba(6, 60, 90, 0.75);
@@ -137,7 +139,7 @@
     text-align: center;
   }
   .landing-title { font-size: min(15vw, 9vh); }
-  .landing-headline { font-size: min(5.6vw, 3.4vh); }
+  .landing-headline { font-size: min(4.2vw, 2.4vh); }
   .landing-sub { font-size: min(3.5vw, 2vh); }
   .landing-start { font-size: min(4.4vw, 2.8vh); }
   .landing-buttons { justify-content: center; gap: clamp(20px, 5vw, 32px); }

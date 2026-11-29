@@ -39,7 +39,7 @@
   margin: 0;
   padding: 8px 16px;
   border-radius: var(--panel-radius);
-  background: var(--panel-bg);
+  background: #dcf1d0;   /* the same light leaf green as the Editor's timeline (EditorSplit.css .es-timeline) */
   box-shadow: var(--panel-edge);
   list-style: none;
 }
@@ -79,7 +79,7 @@
 .export-step.is-done .export-step-icon { background: #3a9bd6; color: #fff; }
 
 .export-step.is-current {
-  background: var(--export-chosen-bg);
+  background: #ffffff;   /* white on the green bar, so the step you're on still stands out */
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--export-chosen-edge) 45%, transparent);
   color: var(--export-ink);
 }
