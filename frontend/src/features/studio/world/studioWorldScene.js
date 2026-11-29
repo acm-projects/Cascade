@@ -31,6 +31,7 @@ import { waterDisc, waterMaterial, waterfallLipGeometry, fallGeometry, instances
 const SEA = -0.6;          // the sea's surface
 const LOW = 0.6;           // the top of the lowest terrace
 const STEP = 1.2;          // how much each terrace steps down
+const TERRACES = false;    // one flat island: the streams run unbroken (true: the land steps down before each pond, with waterfalls)
 const VIEW_HEIGHT = 18;    // world units shown top to bottom at zoom 1
 // The island can get very big (worldLayout.js keeps every clip 15 apart), so the camera doesn't always shrink it
 // all to fit: it never starts further out than READ_PPU pixels per world unit, where the small cards are still
@@ -570,7 +571,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
         if (fromClip) cuts.push(Math.round(node.cutX ?? node.x - 2.2));   // cutX: one step line for a whole fan of clips (worldLayout.js)
       }
     }
-    const steps = [...new Set(cuts)].sort((a, b) => a - b).filter((cut, i, list) => i === 0 || cut - list[i - 1] >= 2);
+    const steps = TERRACES ? [...new Set(cuts)].sort((a, b) => a - b).filter((cut, i, list) => i === 0 || cut - list[i - 1] >= 2) : [];
     const heightAt = (x) => LOW + STEP * steps.filter((cut) => cut > x).length;
 
     const points = new Map(nodes.map((node) => [node.id, new THREE.Vector3(node.x, heightAt(node.x), node.z)]));

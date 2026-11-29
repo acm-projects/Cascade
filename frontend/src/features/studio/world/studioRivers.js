@@ -3,9 +3,9 @@
 // every frame.
 import * as THREE from "three";
 import { COLORS, clipTexture, lumpyBall, makeRandom, material, pick, waterTexture } from "../../landing3d/islandScene";
-import { fallGeometry, instances, streamMaterial, waterMaterial } from "./studioWater";
+import { fallGeometry, instances, waterMaterial } from "./studioWater";
 
-const RIVER_WIDTH = 0.9;
+const RIVER_WIDTH = 1.15;
 // The little stones along the river banks: one chunky low-poly pebble shape, in a few earthy browns
 const BANK_STONES = ["#a8784a", "#b88a5a", "#9a6a40", "#c29a6a", "#8c6038"];
 const bankStone = lumpyBall(1, makeRandom(5), 0.12, 1);   // round pebbles, not spiky shards
@@ -165,7 +165,8 @@ export function createRivers({ flow, movers }) {
   function buildRiver(group, random, plan, busy, nearOther = () => false, order = 0) {
     const { path, drops, heightAt } = plan;
     const { geometry, length } = ribbonAlong(path, RIVER_WIDTH);
-    const water = new THREE.Mesh(geometry, streamMaterial());
+    const texture = flow(waterTexture(random, 1, 1, false), 0.5);   // the moving water picture (not the cartoon stream look)
+    const water = new THREE.Mesh(geometry, waterMaterial(texture, 0.045));
     water.position.y = order * 0.003;
     water.receiveShadow = true;
     group.add(water);
