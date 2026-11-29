@@ -29,6 +29,49 @@ export function waterMaterial(map, waves = 0) {
   return water;
 }
 
+// The streams' water: a clean cartoon look instead of a scrolling streaky picture. Deeper blue down the middle,
+// lighter shallow water toward the banks with a soft wobbly line of foam right at the edge, and soft curved
+// ripples drifting downstream in patches. uv.x runs across the stream (0 to 1); uv.y counts down going downstream.
+export function streamMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTime: waveTime },
+    side: THREE.DoubleSide,
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {   // smooth random hills, 0 to 1
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      void main() {
+        float across = abs(vUv.x - 0.5) * 2.0;     // 0 in the middle, 1 at the bank
+        float along = vUv.y + uTime * 0.3;         // the pattern drifts downstream
+        vec3 deep = vec3(0.16, 0.69, 0.79);
+        vec3 shallow = vec3(0.5, 0.87, 0.86);
+        vec3 color = mix(deep, shallow, smoothstep(0.3, 1.0, across));
+        // soft curved ripples: thin bright arcs bowed downstream, only in some patches so it never looks ruled
+        float wobble = noise(vec2(vUv.x * 3.0, along * 2.0)) * 0.35;
+        float arcs = sin((along + across * across * 0.35 + wobble) * 9.0);
+        float patches = smoothstep(0.45, 0.75, noise(vec2(vUv.x * 2.5 + 7.0, along * 1.3)));
+        float ripple = smoothstep(0.82, 0.97, arcs) * patches * (1.0 - smoothstep(0.7, 0.9, across));
+        color = mix(color, vec3(0.86, 0.98, 0.98), ripple * 0.6);
+        // a soft line of foam along the banks, gently wobbling
+        float foam = smoothstep(0.84, 0.97, across + (noise(vec2(along * 6.0, vUv.x * 3.0)) - 0.5) * 0.12);
+        color = mix(color, vec3(0.92, 0.99, 0.98), foam * 0.6);
+        gl_FragColor = vec4(color, 1.0);
+      }`,
+  });
+}
+
 // A flat-topped disc of water with rings of points inside, so it can ripple
 export function waterDisc(radius) {
   return new THREE.RingGeometry(0.001, radius, 28, 6).rotateX(-Math.PI / 2);

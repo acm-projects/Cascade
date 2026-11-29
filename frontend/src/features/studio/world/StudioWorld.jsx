@@ -29,9 +29,11 @@ const CLIFF_ROOM = 5.2;      // the waterfall cliff is big: it sits this much fu
 const FAR_IN = 0.55;
 const FAR_OUT = 0.62;
 // Zoomed out further still (pixels per world unit), the small cards would start to overlap, so clips become
-// just their name ("P1 · Clip 5") in a little label: click one to fly in to it
+// mini square cards (number, video, title, Pick clip) that shrink with the zoom: clips are 15 apart on the
+// island (worldLayout.js), and a mini card at full size needs about MINI_ROOM pixels of that, so they never overlap
 const TINY_IN = 20;
 const TINY_OUT = 22;
+const MINI_ROOM = 150 / (15 * 0.6);   // card height / (clip gap x how much the tilted view squashes it)
 
 function toWorld(nodes, edges) {
   const flat = nodes.map((node) => {
@@ -59,7 +61,7 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
   const sceneRef = useRef(null);
   const cardRefs = useRef(new Map());
   const farRef = useRef(false);       // zoomed far out: the cards are showing as small labels
-  const tinyRef = useRef(false);      // zoomed out further: clips show only their name
+  const tinyRef = useRef(false);      // zoomed out further: clips are mini cards that shrink with the zoom
   const insetsRef = useRef(insets);   // the latest insets(), read whenever the camera frames the island
   useEffect(() => { insetsRef.current = insets; });
   const [failed, setFailed] = useState(false);
@@ -87,10 +89,12 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
           tinyRef.current = pixelsPerUnit < (tinyRef.current ? TINY_OUT : TINY_IN);
           holder.classList.toggle("is-tiny", tinyRef.current);
           const scale = far ? 1 : Math.min(1.1, Math.max(FAR_IN, zoomScale));
+          const mini = Math.min(1, Math.max(0.3, pixelsPerUnit / MINI_ROOM));
           for (const [id, element] of cardRefs.current) {
             const place = places[id];
             if (!element || !place) continue;
-            element.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
+            const size = tinyRef.current && element.classList.contains("is-clip") ? mini : scale;
+            element.style.transform = `translate(${place.x.toFixed(1)}px, ${place.y.toFixed(1)}px) translate(-50%, -100%) scale(${size.toFixed(3)})`;
             element.style.zIndex = String(Math.round(place.y));
             element.style.opacity = String(place.fade ?? 1);   // new cards fade in as their land rises
           }
@@ -120,14 +124,6 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
     if (files.length) onDropFile?.(files);
   }
 
-  // Zoomed all the way out, a clip's label is just a button: fly in to that clip
-  const flyIn = (id) => (event) => {
-    if (!tinyRef.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-    sceneRef.current?.focusOn(id);
-  };
-
   const keep = (id) => (element) => {
     if (element) cardRefs.current.set(id, element);
     else cardRefs.current.delete(id);
@@ -137,8 +133,7 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
     <div ref={holderRef} className="studio-world" onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
       <div className="studio-world-cards">
         {nodes.map((node) => (
-          <div key={node.id} ref={keep(node.id)} className={`studio-world-card is-${node.type}`}
-            onClickCapture={node.type === "clip" ? flyIn(node.id) : undefined}>
+          <div key={node.id} ref={keep(node.id)} className={`studio-world-card is-${node.type}`}>
             {node.type === "source" && <SourceCard data={node.data} />}
             {node.type === "clip" && <ClipCard data={node.data} />}
             {node.type === "generation" && <PadLabel data={node.data} />}

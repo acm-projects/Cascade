@@ -170,20 +170,12 @@
 /* the "Pick clip" switch stays, smaller, so you can still pick from far away */
 .studio-world.is-far .studio-clip-select { font-size: 11px; padding: 4px 8px; }
 
-/* Zoomed out further (.is-tiny): a clip is just its name in a little label, so even a huge island stays tidy.
-   Clicking one flies in to it (StudioWorld.jsx). */
-.studio-world.is-tiny .studio-world-card.is-clip { cursor: pointer; }
-.studio-world.is-tiny .studio-clip-node {
-  width: auto;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border-width: 2px;
-  box-shadow: 0 2px 0 var(--surface-edge), 0 4px 8px rgba(8, 60, 90, 0.3);
-}
-.studio-world.is-tiny .studio-clip-node > :not(.studio-clip-head) { display: none; }
-.studio-world.is-tiny .studio-clip-head { gap: 6px; font-size: 11px; opacity: 1; white-space: nowrap; }
-.studio-world.is-tiny .studio-clip-head span:last-child { display: none; }
-.studio-world.is-tiny .studio-clip-node.is-selected { background: var(--color-leaf); }
+/* Zoomed out further (.is-tiny): clips become mini square cards (number, video, title, Pick clip), and
+   StudioWorld.jsx shrinks them with the zoom so they never overlap, however big the island gets */
+.studio-world.is-tiny .studio-clip-node { width: 124px; gap: 4px; padding: 6px 7px; border-radius: 10px; }
+.studio-world.is-tiny .studio-clip-node .studio-poster { height: 50px; font-size: 10px; }
+.studio-world.is-tiny .studio-clip-title { font-size: 12px; -webkit-line-clamp: 1; }
+.studio-world.is-tiny .studio-clip-select { padding: 3px 6px; font-size: 11px; }
 
 /* Zoomed far out: the upload box keeps everything inside its smaller card */
 .studio-world.is-far .studio-drop { padding: 6px; gap: 3px; border-width: 2px; }

@@ -22,7 +22,7 @@ import { waterDisc, waterMaterial, waterfallLipGeometry, fallGeometry, instances
 // createStudioWorld(canvas, { still, onFrame, insets }) returns
 //   setGraph({ nodes, edges }) - nodes: [{ id, type: "source" | "generation" | "clip", x, z, picked, busy }]
 //                                edges: [{ id, source, target, busy }]   (x / z in world units on the ground)
-//   zoomBy(factor), focusOn(id) (fly in close to one card), fit() (also resets the angle), stop()
+//   zoomBy(factor), fit() (also resets the angle), stop()
 //   onFrame(spots, scale) - every frame: spots = { [id]: { x, y } } in canvas pixels, scale = pixels per world unit
 //   insets() - optional: { top, right, bottom, left } in pixels of the canvas covered by the page's panels
 //              (when the world is the whole page's background); fitting frames the island in the space left
@@ -36,7 +36,6 @@ const VIEW_HEIGHT = 18;    // world units shown top to bottom at zoom 1
 // all to fit: it never starts further out than READ_PPU pixels per world unit, where the small cards are still
 // readable and don't overlap, and frames the newest prompt instead. Zoom out past it to see the whole island.
 const READ_PPU = 24;
-const CLOSE_PPU = 60;      // clicking a clip's little label from far out flies in this close
 const START_AZIMUTH = 1.12;                           // around the island (0 = from +z); turned so a prompt's clips spread sideways
 const START_ELEVATION = Math.atan2(1.2, Math.SQRT2);  // up from the ground (about 40°)
 const MIN_ELEVATION = 0.22;
@@ -788,23 +787,6 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     placeCamera();
   }
 
-  // Fly in close to one card (clicking a clip's little label when zoomed far out)
-  function focusOn(id) {
-    const spot = spots.find((item) => item.id === id);
-    if (!spot) return;
-    if (glide) { pivot.copy(glide.pivot); placeCamera(); }
-    camera.updateMatrixWorld();
-    const view = aimAt(framing(withCard(spot.point)), Math.min(3, Math.max(camera.zoom, (CLOSE_PPU * VIEW_HEIGHT) / height)));
-    glide = { pivot: pivot.clone(), ...view };
-    if (still) {
-      offset.x = view.x;
-      offset.y = view.y;
-      camera.zoom = view.zoom;
-      glide = null;
-      placeCamera();
-    }
-  }
-
   // Limits, so you can't lose the island: you can move it toward the edge of the screen but never off it
   // (a good part of it always stays in view), and zoom out only a little past the view that fits it all.
   let home = null;   // { x, y, zoom, reach }: the last fitted view, and how far the island reaches from its middle
@@ -999,7 +981,6 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
   return {
     setGraph,
     zoomBy,
-    focusOn,
     fit: resetView,
     stop() {
       stopped = true;
