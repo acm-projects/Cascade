@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import "./Mascot.css";
 
-// Cascade's mascot: the chunky low-poly 3D frog from "How it works", made in Blender (frontend/blender/frog.py).
-//   variant="full" - the whole frog, idling: breathing, blinking, puffing its throat, and a little hop now and then
+// Cascade's reference-inspired frog, built by scripts/build-reference-frog.mjs.
+//   variant="full" - the whole frog, idling with breathing and blinks
 //   variant="head" - a still picture of just its head (for small badges, like next to "AI Assistant")
 //   size           - width in pixels
 // The 3D code downloads on its own, after the page shows. It's decoration, so screen readers skip it.

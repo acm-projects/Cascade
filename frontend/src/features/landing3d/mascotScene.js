@@ -2,10 +2,9 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 // Small 3D views of the frog mascot, with a see-through background.
-// The frog is Cassie: the cute original frog with a little kit (CASSIE_KIT below), made in Blender by
-// frontend/blender/frog_director.py, with an "Idle" clip (breathing, blinks, and the kit's own motion: the
-// clapperboard snapping, or the camera's red light blinking) and a "Leap" clip (a hop, not used).
-// The "How it works" pond keeps its own frog (blender/frog.py, public/models/frog.glb).
+// Reference-inspired Cassie is built by scripts/build-reference-frog.mjs.
+// The camera-kit version is used here; the pond uses the same frog without props.
+// Both export Idle (breathing/blinking) and Leap (used by the pond) clips.
 // (The earlier capybara mascot is still in frontend/blender/capybara.py and public/models/capybara.glb.)
 //
 // createMascotScene(canvas, { still }) - the whole frog idling at about 30 frames a second (no hopping: Sai's call;
@@ -13,14 +12,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 // mascotHeadPicture(size) - draws the frog's face once and resolves to a picture (a data URL),
 //   for small badges. No 3D keeps running afterwards.
 //
-// Which kit Cassie has (both are built by blender/frog_director.py, and both stay ready):
-//   "director" - a little clapperboard and megaphone at her feet (public/models/frog_director.glb)
-//   "camera"   - a little camera on a tripod beside her (public/models/frog_camera.glb)
+// The earlier Blender frog assets remain available in public/models.
 const CASSIE_KIT = "camera";
-const MODEL_URL = `/models/frog_${CASSIE_KIT}.glb`;
+const MODEL_URL = "/models/frog_reference_camera.glb";
 // The camera kit is wider (the tripod stands beside her), so its view is pulled back and moved over a little
 const FULL_VIEW = CASSIE_KIT === "camera"
-  ? { from: [0.6, 1.45, 3.4], at: [0.32, 0.45, 0] }
+  ? { from: [0.56, 1.35, 3.05], at: [0.32, 0.45, 0] }
   : { from: [0.35, 1.4, 3.0], at: [0, 0.4, 0] };
 
 // Download the model once; every view makes its own copy of it
@@ -133,8 +130,8 @@ export async function mascotHeadPicture(size) {
   addMascot(scene, gltf).mixer.update(0);
   // Close on the frog's face and big eyes
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  camera.position.set(0.55, 1.15, 2.3);
-  camera.lookAt(0.05, 0.6, 0);
+  camera.position.set(0.3, 1.05, 1.65);
+  camera.lookAt(0.02, 0.76, 0);
   renderer.render(scene, camera);
   const picture = canvas.toDataURL("image/png");
   freeAll(scene, renderer);

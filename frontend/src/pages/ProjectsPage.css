@@ -419,89 +419,66 @@
   }
 }
 
-/* ---------- Cassie and her Trends tip, in the empty space under the sidebar (SeahorseBuddy in ProjectsPage.jsx) ----------
-   The tip box takes exactly the space left under the buttons (it's a size container), so it can check what fits:
-   plenty of room -> the tip and Cassie full size; a bit tight -> Cassie shrinks so the tip still fits;
-   really short -> only Cassie. */
-.projects-tip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;   /* Cassie at the bottom, the tip just above her */
-  width: calc(310 * var(--u));
-  flex: 1 1 0;
+/* Cassie stays beneath Trash in every project view, including loading and empty states. */
+.projects-sidebar {
   min-height: 0;
-  margin-top: calc(14 * var(--u));
-  padding-bottom: calc(18 * var(--u));
-  container-type: size;
-  container-name: cassie-corner;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 16px;
 }
-.projects-tip-seahorse { flex: none; margin-bottom: 10px; }
-
-/* the tip: a small glass bubble as wide as the buttons, its tail pointing down at Cassie */
-.projects-tip-bubble {
+.projects-filter { flex-shrink: 0; }
+.projects-diver {
   position: relative;
+  display: flex;
+  justify-content: center;
   flex: none;
+  width: calc(310 * var(--u));
+  margin-top: 16px;
+  padding: 6px 0 12px;
+}
+.projects-diver-image {
+  display: block;
   width: 100%;
-  margin: 0 0 10px;
-  padding: 8px 24px 8px 11px;
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  border-radius: 16px;
-  background:
-    radial-gradient(120% 90% at 0% 100%, rgba(255, 180, 228, 0.22), transparent 55%),
-    radial-gradient(120% 90% at 100% 0%, rgba(140, 236, 255, 0.3), transparent 55%),
-    linear-gradient(170deg, rgba(255, 255, 255, 0.97), rgba(232, 246, 253, 0.92));
-  box-shadow: inset 0 2px 1px #fff, 0 8px 20px rgba(4, 30, 60, 0.3);
-  color: var(--surface-ink);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  line-height: 1.35;
-}
-.projects-tip-bubble b { font-weight: 800; }
-.projects-tip-bubble::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  width: 12px;
-  height: 12px;
-  border-right: 1.5px solid rgba(255, 255, 255, 0.95);
-  border-bottom: 1.5px solid rgba(255, 255, 255, 0.95);
-  background: rgb(234, 246, 253);
-  transform: translateX(-50%) rotate(45deg);
-  border-radius: 0 0 4px 0;
-}
-.projects-tip-close {
-  position: absolute;
-  top: 2px;
-  right: 3px;
-  padding: 2px 5px;
-  border: 0;
-  background: transparent;
-  color: var(--surface-ink);
-  font-size: 15px;
-  line-height: 1;
-  opacity: 0.6;
-  cursor: pointer;
-}
-.projects-tip-close:hover { opacity: 1; }
-/* A bit tight (most laptop windows): Cassie shrinks a little (to 90%), from her feet, so the tip still fits */
-@container cassie-corner (max-height: 300px) {
-  .projects-tip-seahorse {
-    transform: scale(0.9);
-    transform-origin: 50% 100%;
-    margin-top: -16px;   /* gives back the space the shrink frees up (a tenth of her 156px height) */
-  }
-  .projects-tip-bubble { margin-bottom: 4px; }
-}
-/* Really short: no room for the tip, just Cassie */
-@container cassie-corner (max-height: 255px) {
-  .projects-tip-bubble { display: none; }
+  height: clamp(110px, 26vh, 220px);
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(2, 29, 49, .28));
+  transform-origin: 50% 65%;
+  animation: cassie-underwater-float 5.5s ease-in-out infinite;
 }
 
-/* short windows: no room for the tip without crowding the buttons */
-@media (max-height: 720px), (max-width: 900px) {
-  .projects-tip { display: none; }
+.projects-diver-bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.projects-diver-bubbles span {
+  position: absolute;
+  right: 12%;
+  bottom: 45%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid rgba(220, 255, 255, .65);
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, rgba(240, 255, 255, .75) 0 12%, rgba(106, 221, 240, .12) 35%);
+  opacity: 0;
+  animation: cassie-diver-bubble 4.8s ease-out infinite;
+}
+.projects-diver-bubbles span:nth-child(2) { right: 18%; width: 5px; height: 5px; animation-delay: 1.4s; }
+.projects-diver-bubbles span:nth-child(3) { right: 10%; width: 9px; height: 9px; animation-delay: 2.8s; }
+@keyframes cassie-underwater-float {
+  0%, 100% { transform: translateY(3px) rotate(-1.5deg); }
+  50% { transform: translateY(-5px) rotate(1.5deg); }
+}
+@keyframes cassie-diver-bubble {
+  0% { opacity: 0; transform: translate(0, 0) scale(.7); }
+  15% { opacity: .65; }
+  80% { opacity: .35; }
+  100% { opacity: 0; transform: translate(-12px, -90px) scale(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .projects-diver-image { animation: none; }
+  .projects-diver-bubbles { display: none; }
 }
 
 /* ---------- Glass bubbles: the same look as the New Project pop-up (NewProjectModal.css) ----------

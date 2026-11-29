@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: min(2.2vh, 1.4vw);
+  gap: clamp(28px, 4.5vh, 48px);
   width: min(40vw, 680px);
   margin-left: 6vw;
 }
@@ -110,7 +110,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 1.4vw;
+  gap: clamp(24px, 3vw, 48px);
 }
 
 /* How it works: the same chunky button, in cream (Get Started stays the green one to press first) */
@@ -140,5 +140,5 @@
   .landing-headline { font-size: min(5.6vw, 3.4vh); }
   .landing-sub { font-size: min(3.5vw, 2vh); }
   .landing-start { font-size: min(4.4vw, 2.8vh); }
-  .landing-buttons { justify-content: center; gap: 3vw; }
+  .landing-buttons { justify-content: center; gap: clamp(20px, 5vw, 32px); }
 }

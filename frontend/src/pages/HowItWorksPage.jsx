@@ -1,37 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { createPondScene } from "../features/howItWorks/pondScene";
+import useApi from "../api/useApi";
+import { useProject } from "../context/projectContextValue";
 import Icon from "../components/ui/Icon";
 import { useLeafNavigate } from "../context/leafTransitionValue";
 import "./HowItWorksPage.css";
 
 // "How it works": a 3D pond where a frog leaps across four lily pads, one per stage of Cascade.
 // Click a pad, a stage tag, the arrows, or press the arrow keys to send the frog hopping.
-// The 3D lives in features/howItWorks/pondScene.js; this page draws the words on top.
+// The 3D lives in features/howItWorks/pondScene.js; this page draws tags and a clickable preview on top.
 const STAGES = [
   {
     name: "Upload",
     title: "Drop in one long video",
     text: "A stream, a podcast, a lecture or a vlog. Upload it once.",
-    icon: "cloud",
+    portraitAlt: "Cassie the cloud courier delivering a video parcel with an upload-cloud balloon.",
   },
   {
     name: "Find",
     title: "AI finds the best moments",
     text: "Ask for what you want, like \"10 funny clips\". Keep the ones you like.",
-    icon: "sparkles",
+    portraitAlt: "Detective Cassie in a trench coat and deerstalker hat, holding a magnifying glass.",
   },
   {
     name: "Edit",
     title: "Make each clip yours",
     text: "Trim, reframe for phones, add captions, B-roll and music.",
-    icon: "scissors",
+    portraitAlt: "Director Cassie wearing a black beret and holding a clapperboard beside a director’s chair.",
   },
   {
     name: "Post",
     title: "Post a week of content",
     text: "Export every clip for TikTok, Reels and Shorts.",
-    icon: "send",
+    portraitAlt: "Astronaut Cassie in a spacesuit with a rocket ship ready to launch.",
   },
 ];
 
@@ -41,6 +43,18 @@ function HowItWorksPage() {
   const sceneRef = useRef(null);
   const [stage, setStage] = useState(1);   // the pad the frog is sitting on
   const leafNavigate = useLeafNavigate();
+  const portalRef = useRef(null);
+  const api = useApi();
+  const { project } = useProject();
+  const [previewProject, setPreviewProject] = useState(project);
+  useEffect(() => {
+    let active = true;
+    api.listProjects().then(({ projects }) => {
+      if (active) setPreviewProject(projects.find((p) => p.id === project?.id && !p.trashed_at)
+        ?? projects.find((p) => !p.trashed_at && !p.archived) ?? null);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [api, project]);
 
   // Back to projects and Start: Cassie dives into the pond and the camera follows her down to the projects
   // underwater. (Cmd/Ctrl-click and middle-click still open it the normal way, e.g. in a new tab.)
@@ -58,7 +72,7 @@ function HowItWorksPage() {
     canvas.className = "hiw-canvas";
     holder.append(canvas);
     try {
-      sceneRef.current = createPondScene(canvas, { still, labels: labelRefs.current, onStage: setStage });
+      sceneRef.current = createPondScene(canvas, { still, labels: labelRefs.current, portal: portalRef.current, onStage: setStage });
     } catch {
       canvas.remove();   // no 3D on this device: the words still work
     }
@@ -86,6 +100,8 @@ function HowItWorksPage() {
   }, [stage, goTo]);
 
   const current = STAGES[stage - 1];
+  const destination = previewProject ? `/projects/${encodeURIComponent(previewProject.id)}/${stage <= 2 ? "studio" : stage === 3 ? "editor" : "export"}` : "/projects";
+  const pageName = stage <= 2 ? "Studio" : stage === 3 ? "Editor" : "Export";
 
   return (
     <div className="hiw">
@@ -106,34 +122,28 @@ function HowItWorksPage() {
         ))}
       </div>
 
-      <section className="hiw-panel" aria-live="polite">
-        <div className="hiw-panel-icon"><Icon name={current.icon} /></div>
-        <div className="hiw-panel-words">
-          <p className="hiw-panel-step">Stage {stage} of {STAGES.length} · {current.name}</p>
-          <h2 className="hiw-panel-title">{current.title}</h2>
-          <p className="hiw-panel-text">{current.text}</p>
-        </div>
-        <div className="hiw-panel-nav">
-          <div className="hiw-dots" role="tablist" aria-label="Stages">
-            {STAGES.map((item, i) => (
-              <button key={item.name} type="button" role="tab" aria-selected={stage === i + 1} aria-label={`Stage ${i + 1}: ${item.name}`}
-                className={`hiw-dot${stage === i + 1 ? " active" : ""}`} onClick={() => goTo(i + 1)} />
-            ))}
+      <aside ref={portalRef} className="hiw-portal" aria-label="Stage portal">
+        <Link to={destination} className="hiw-portal-link"
+          aria-label={`Open ${previewProject ? pageName : "Projects"}: ${current.title}`}>
+          <div className={`hiw-portal-preview hiw-portrait-${current.name.toLowerCase()}`}>
+            <img src={`/images/cassie-stages/${current.name.toLowerCase()}.jpg`}
+              alt={current.portraitAlt} width={640} height={400} decoding="async" />
           </div>
-          <div className="hiw-arrows">
-            <button type="button" className="hiw-arrow" onClick={() => goTo(stage - 1)} disabled={stage === 1} aria-label="Previous stage">
-              <Icon name="chevronRight" className="hiw-flip" />
-            </button>
-            {stage < STAGES.length ? (
-              <button type="button" className="hiw-arrow hiw-next" onClick={() => goTo(stage + 1)}>
-                Hop <Icon name="chevronRight" />
-              </button>
-            ) : (
-              <Link to="/projects" className="hiw-arrow hiw-next" onClick={diveToProjects}>Start <Icon name="arrowRight" /></Link>
-            )}
+          <div className="hiw-portal-copy" aria-live="polite">
+            <h2>{current.title}</h2>
+            <p>{current.text}</p>
           </div>
-        </div>
-      </section>
+        </Link>
+        <nav className="hiw-portal-nav" aria-label="Move between stages">
+          <button type="button" onClick={() => goTo(stage - 1)} disabled={stage === 1} aria-label="Previous stage">
+            <Icon name="chevronRight" className="hiw-flip" /> Back
+          </button>
+          <span>{stage} / {STAGES.length}</span>
+          <button type="button" onClick={() => goTo(stage + 1)} disabled={stage === STAGES.length}>
+            Hop <Icon name="chevronRight" />
+          </button>
+        </nav>
+      </aside>
     </div>
   );
 }

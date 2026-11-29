@@ -108,146 +108,41 @@
 }
 
 .hiw-tag:focus-visible,
-.hiw-dot:focus-visible,
-.hiw-arrow:focus-visible,
 .hiw-back:focus-visible {
   outline: 3px solid #ffd970;
   outline-offset: 3px;
 }
 
-/* ---------- The bottom panel: what this stage is ---------- */
-.hiw-panel {
-  position: absolute;
-  left: 50%;
-  bottom: 24px;
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  width: min(1280px, calc(100% - 48px));
-  padding: 26px 32px;
-  border: 4px solid var(--hiw-ink-edge);
-  border-radius: 8px;
-  background: var(--hiw-ink);   /* solid, so the words never sit on top of the busy pond */
-  box-shadow: 6px 6px 0 var(--hiw-ink-edge);
-  transform: translateX(-50%);
-}
 
-.hiw-panel-icon {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: clamp(72px, 7vw, 104px);
-  height: clamp(72px, 7vw, 104px);
-  border: 3px solid var(--hiw-ink-edge);
-  border-radius: 8px;
-  background: #5cb546;
-  color: var(--hiw-text);
-  font-size: clamp(36px, 3.6vw, 54px);
-}
-
-.hiw-panel-words {
-  flex: 1;
-  min-width: 0;
-}
-
-.hiw-panel-step {
-  margin: 0 0 8px;
-  color: #ffd970;
-  font-family: var(--font-ui);
-  font-size: clamp(15px, 1.3vw, 20px);
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.hiw-panel-title {
-  margin: 0 0 10px;
-  font-family: var(--font-display);
-  font-size: clamp(30px, 3.2vw, 50px);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: 0.02em;
-}
-
-.hiw-panel-text {
-  margin: 0;
-  color: var(--hiw-text);
-  font-family: var(--font-body);
-  font-size: clamp(19px, 1.7vw, 27px);
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.hiw-panel-nav {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 16px;
-  flex-shrink: 0;
-}
-
-.hiw-dots {
-  display: flex;
-  gap: 10px;
-}
-
-.hiw-dot {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 2px solid var(--hiw-cream);
-  border-radius: 3px;
-  background: transparent;
-  cursor: pointer;
-}
-
-.hiw-dot.active { background: #ffd970; border-color: #ffd970; }
-
-.hiw-arrows {
-  display: flex;
-  gap: 10px;
-}
-
-.hiw-arrow {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 60px;
-  height: 60px;
-  padding: 0 20px;
-  border: 3px solid var(--hiw-ink-edge);
-  border-radius: 6px;
-  background: var(--hiw-cream);
-  box-shadow: 3px 3px 0 var(--hiw-ink-edge);
-  color: var(--hiw-ink);
-  font-family: var(--font-display);
-  font-size: 24px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
-}
-
-.hiw-arrow:hover:not(:disabled) { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--hiw-ink-edge); }
-.hiw-arrow:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hiw-ink-edge); }
-.hiw-arrow:disabled { opacity: 0.45; cursor: default; }
-
-.hiw-next { background: #8fe05a; }
-.hiw-flip { transform: scaleX(-1); }
-
-/* ---------- Phones: stack the panel ---------- */
+/* Each stage shows a portrait rendered from its own Cassie GLB. */
+.hiw-portal { position: absolute; top: 120px; left: 24px; width: min(300px, calc(100vw - 32px)); border: 3px solid var(--hiw-ink-edge); border-radius: 12px; background: var(--hiw-ink); box-shadow: 0 10px 28px #071a2166; overflow: hidden; z-index: 2; }
+.hiw-portal-link:focus-visible { outline: 3px solid #ffd970; outline-offset: -3px; }
+.hiw-portal-link { display: block; color: var(--hiw-text); text-decoration: none; }
+.hiw-portal-preview { position: relative; height: 200px; background: #6dd7e9; overflow: hidden; }
+.hiw-portal-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (max-width: 640px) {
   .hiw-top { top: 12px; left: 12px; right: 12px; }
+  .hiw-title { font-size: 24px; padding: 10px 12px; }
   .hiw-back { padding: 8px 10px; font-size: 14px; }
-  .hiw-panel { flex-wrap: wrap; gap: 12px; bottom: 12px; padding: 14px; }
-  .hiw-panel-icon { width: 44px; height: 44px; font-size: 22px; }
-  .hiw-panel-title { font-size: 24px; }
-  .hiw-panel-text { font-size: 17px; }
-  .hiw-panel-nav { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
   .hiw-tag { font-size: 13px; padding: 4px 9px; }
   .hiw-tag.active { font-size: 16px; padding: 6px 12px; }
+  .hiw-portal { width: 240px; }
+  .hiw-portal-preview { height: 150px; }
 }
+@media (prefers-reduced-motion: reduce) { .hiw-tag, .hiw-back { transition: none; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .hiw-tag, .hiw-back, .hiw-arrow { transition: none; }
+/* Stage description and navigation beneath the portal. */
+.hiw-portal-copy { padding: 14px 16px; }
+.hiw-portal-copy h2 { margin: 0 0 6px; font: 24px/1.1 var(--font-display); }
+.hiw-portal-copy p { margin: 0; font: 15px/1.4 var(--font-body); }
+.hiw-portal-nav { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 12px; font-family: var(--font-body); }
+.hiw-portal-nav button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 12px; border: 2px solid var(--hiw-ink-edge); border-radius: 6px; background: var(--hiw-cream); color: var(--hiw-ink); font: 18px var(--font-display); cursor: pointer; }
+.hiw-portal-nav button:disabled { opacity: .45; cursor: default; }
+.hiw-portal-nav button:focus-visible { outline: 3px solid #ffd970; outline-offset: -3px; }
+.hiw-flip { transform: scaleX(-1); }
+@media (max-width: 640px) {
+  .hiw-portal-preview { height: 150px; }
+  .hiw-portal-copy { padding: 10px 12px; }
+  .hiw-portal-copy h2 { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hiw-portal-copy p { display: none; }
 }
