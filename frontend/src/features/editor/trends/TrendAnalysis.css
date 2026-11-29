@@ -552,3 +552,94 @@ button.ta-stamp:hover { background: color-mix(in srgb, var(--ta-edit) 20%, #fff)
   .ta-todo { grid-template-columns: minmax(0, 1fr); }
   .ta-todo-icon { display: none; }
 }
+
+/* ---------- The two short sections (TrendSections.jsx): Editing style, then Audio & sound effects ----------
+   Each is one white card: a title, a row of you-vs-trending checks, then a numbered list of one-line ideas. */
+.ta-part {
+  gap: 18px; padding: clamp(18px, 2vw, 28px); border-radius: calc(var(--ta-radius) + 4px);
+  background: var(--ta-card); border: 1px solid var(--ta-line); box-shadow: var(--ta-shadow);
+}
+.ta-part-head { display: flex; align-items: center; gap: 14px; }
+.ta-part-icon {
+  display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 14px;
+  background: color-mix(in srgb, var(--ta-edit) 16%, #fff); color: var(--ta-edit-deep);
+}
+.ta-part-icon svg { width: 26px; height: 26px; }
+
+/* you vs trending: small tiles in a row */
+.ta-checks { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ta-check {
+  display: grid; gap: 4px; min-width: 170px; flex: 1 1 0; padding: 10px 14px; border-radius: 12px;
+  background: var(--surface-light); border: 1px solid var(--ta-line);
+}
+.ta-check-label { font: 800 .72rem var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ta-soft); }
+.ta-check-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font: 700 1rem var(--font-ui); color: var(--ta-ink); }
+.ta-check-values i { font-style: normal; font-size: .8rem; color: var(--ta-soft); }
+.ta-check-values span { color: var(--ta-ref); }
+.ta-check-verdict { display: inline-flex; align-items: center; gap: 5px; font: 800 .82rem var(--font-ui); }
+.ta-check-verdict svg { width: 15px; height: 15px; }
+.ta-check-good { border-color: color-mix(in srgb, var(--ta-edit) 40%, #fff); }
+.ta-check-good .ta-check-verdict { color: var(--ta-edit-deep); }
+.ta-check-warn { border-color: color-mix(in srgb, var(--ta-warn) 45%, #fff); background: color-mix(in srgb, var(--ta-warn) 7%, #fff); }
+.ta-check-warn .ta-check-verdict { color: var(--ta-warn); }
+
+/* the ideas: one row each, buttons on the right */
+.ta-ideas { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ta-idea {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center;
+  padding: 12px 14px; border-radius: 14px; border: 1px solid var(--ta-line); background: #fbfefe;
+  animation: ta-in .35s ease-out both;
+}
+.ta-idea:hover { border-color: color-mix(in srgb, var(--ta-edit) 40%, var(--ta-line)); }
+.ta-idea-icon {
+  display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
+  background: color-mix(in srgb, var(--ta-ref) 14%, #fff); color: var(--surface-base);
+}
+.ta-idea-icon svg { width: 22px; height: 22px; }
+.ta-idea-body { display: grid; gap: 3px; min-width: 0; }
+.ta-idea-body h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 400 1.25rem/1.15 var(--font-heading); color: var(--ta-ink); }
+.ta-idea-no {
+  display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--ta-edit); color: #fff; font: 800 .8rem var(--font-ui);
+}
+.ta-idea-body p { font-size: .98rem; line-height: 1.4; color: var(--ta-ink); }
+.ta-idea-body .ta-idea-why { font-size: .9rem; color: var(--ta-soft); }
+.ta-idea-actions { display: flex; align-items: center; gap: 8px; }
+.ta-why-toggle {
+  padding: 4px 8px; border: 0; background: none; color: var(--ta-soft);
+  font: 700 .85rem var(--font-ui); text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.ta-why-toggle[aria-expanded="true"] { color: var(--ta-ink); }
+.ta-idea.is-done { border-color: color-mix(in srgb, var(--ta-edit) 55%, #fff); background: #f6fcf6; }
+.ta-idea.is-done .ta-idea-icon { background: color-mix(in srgb, var(--ta-edit) 18%, #fff); color: var(--ta-edit-deep); }
+.ta-all-good { display: flex; align-items: center; gap: 8px; font: 700 1rem var(--font-ui); color: var(--ta-edit-deep); }
+
+/* "See the numbers and the trending videos": closed until you open it */
+.ta-more { display: grid; gap: 28px; }
+.ta-more > summary {
+  display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; border-radius: 12px;
+  border: 1px dashed var(--ta-line); color: var(--ta-soft); font: 700 1rem var(--font-ui); cursor: pointer; list-style: none;
+}
+.ta-more > summary::-webkit-details-marker { display: none; }
+.ta-more > summary:hover { color: var(--ta-ink); border-color: color-mix(in srgb, var(--ta-ref) 50%, var(--ta-line)); }
+.ta-more > summary svg { transition: rotate .2s; }
+.ta-more[open] > summary svg { rotate: 180deg; }
+
+@media (max-width: 720px) {
+  .ta-idea { grid-template-columns: auto minmax(0, 1fr); }
+  .ta-idea-actions { grid-column: 1 / -1; flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ta-idea { animation: none; }
+  .ta-more > summary svg { transition: none; }
+}
+
+/* Cassie's round profile picture beside her notes (TrendGuide.jsx), like in the AI Editor chat */
+.ta-guide-avatar {
+  display: grid; place-items: center; width: 54px; height: 54px; overflow: hidden; border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--ta-edit) 45%, #fff); background: #e9f8ee;
+  box-shadow: 0 3px 8px rgba(15, 53, 82, .14);
+}
+.ta-guide:not(.ta-guide-big) .ta-bubble { margin-top: 4px; }
+/* her first note sits a little lower, away from the dark top */
+.ta-intro { margin-top: 22px; }

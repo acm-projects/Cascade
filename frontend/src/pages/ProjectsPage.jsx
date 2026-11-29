@@ -11,12 +11,12 @@ import IsoWorld from "../features/landing3d/IsoWorld";
 import ProjectCard from "../components/ProjectCard";
 import NewProjectModal from "../components/NewProjectModal";
 import UserAvatar from "../components/UserAvatar";
-import Cassie from "../components/Cassie";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
 import Modal from "../components/ui/Modal";
 import Spinner from "../components/ui/Spinner";
 import { useToast } from "../components/ui/ToastContext";
+import CassieSwimmer from "../components/CassieSwimmer";
 
 // icon: simple line drawings (24 x 24, drawn in the text color), the same style as the landing page icons
 const views = [
@@ -253,7 +253,7 @@ function ProjectsPage() {
               {v.label}
             </button>
           ))}
-          <SeahorseBuddy />
+          <CassieDiver />
         </nav>
 
         {/* Main area */}
@@ -313,21 +313,14 @@ function ProjectsPage() {
 
 export default ProjectsPage;
 
-// In the empty space under the sidebar: Cassie (the frog; see components/Cassie.jsx), with a small tip about the
-// Trends analysis above her. The tip only shows when there's room for it (ProjectsPage.css), and the × hides it
-// until the page is opened again. Cassie stays either way.
-function SeahorseBuddy() {
-  const [tipHidden, setTipHidden] = useState(false);
+// Always present under Trash, independent of project data, view, or loading state.
+function CassieDiver() {
   return (
-    <div className="projects-tip">
-      {!tipHidden && (
-        <p className="projects-tip-bubble" role="note">
-          <button type="button" className="projects-tip-close" onClick={() => setTipHidden(true)} aria-label="Hide this tip">×</button>
-          <b>Psst!</b> Try the new <b>Trends analysis</b>. Open a project and press <b>Trends</b> in the Editor
-          to see how your clip compares with what's trending right now.
-        </p>
-      )}
-      <Cassie className="projects-tip-seahorse" size={195} />
+    <div className="projects-diver">
+      <CassieSwimmer className="projects-diver-image" />
+      <span className="projects-diver-bubbles" aria-hidden="true">
+        <span /><span /><span />
+      </span>
     </div>
   );
 }

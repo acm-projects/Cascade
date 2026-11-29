@@ -4,7 +4,7 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 
 // The 3D pond on the "How it works" page: a frog leaps across four lily pads, one per stage of Cascade.
 // The pond (banks, cliff, plants, the pads and their lotus flowers) is made in Blender: frontend/blender/pond.py.
-// The frog is Cassie, made in Blender too: frontend/blender/frog_director.py --kit none (built on frog.py), with an "Idle" loop and a "Leap" clip.
+// Pond Cassie is built by scripts/build-pond-cassie.mjs, with Idle/Leap clips and optional dive gear.
 // Drawn here, because they move: the water, the waterfall, ripples, dragonflies, and the frog's path through the air.
 //
 // createPondScene(canvas, { still, labels, onStage }) starts it. It returns
@@ -14,11 +14,11 @@ import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 // In the world: +x is right, +y is up, +z comes toward you. The water's surface is at y = 0.
 
 const POND_URL = "/models/pond.glb";
-const FROG_URL = "/models/frog_cassie.glb";   // Cassie, our mascot (blender/frog_director.py --kit none)
+const FROG_URL = "/models/frog_pond_diver.glb";   // Rounded pond Cassie with preloaded diving gear; source: scripts/build-pond-cassie.mjs
 const STAGES = 4;
 const LEAP_SECONDS = 0.8;   // the length of the frog's "Leap" clip
 // The waterfall pours through a notch in the back cliff (the same numbers as pond.py)
-const FALL = { x: -0.5, width: 2, top: 2.7, front: -7.45, back: -17 };
+const FALL = { x: -0.5, width: 4.2, top: 2.7, front: -7.45, back: -17 };
 
 let modelsPromise = null;
 function loadModels() {
@@ -158,7 +158,7 @@ function buildWaterfall(scene) {
 
   // Foam where it lands: white lumps that bob and swell
   const foamMaterial = new THREE.MeshStandardMaterial({ color: "#f3fffd", roughness: 0.9, flatShading: true });
-  const foam = Array.from({ length: 7 }, (_, i) => {
+  const foam = Array.from({ length: 15 }, (_, i) => {
     const lump = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22 + (i % 3) * 0.06, 0), foamMaterial);
     lump.position.set(FALL.x - FALL.width / 2 + 0.15 + i * 0.28, 0.05, FALL.front + 0.25 + (i % 2) * 0.2);
     scene.add(lump);
@@ -216,7 +216,7 @@ function buildDragonflies(scene) {
 
 // ---------- The scene ----------
 
-export function createPondScene(canvas, { still = false, labels = [], onStage = () => {} } = {}) {
+export function createPondScene(canvas, { still = false, labels = [], portal = null, onStage = () => {} } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -230,6 +230,10 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
   const lookAt = new THREE.Vector3(0, 0, -0.6);   // the same camera as pond.py's preview
   const CAMERA_HOME = new THREE.Vector3(0, 15, 14);
   let distance = 1;   // how far back the camera steps (narrow screens step back further)
+  // The camera follows Cassie: it sits this far behind and above her, and glides after her as she hops
+  const FOLLOW = new THREE.Vector3(1.3, 7.4, 9.4);
+  const follow = new THREE.Vector3(0, 0, -0.6);   // the spot the camera is following (eases toward Cassie)
+  let following = false;                          // false until Cassie is here: then it starts right on her
 
   scene.add(new THREE.HemisphereLight("#fff8e6", "#4f7a4a", 1.6));
   const sun = new THREE.DirectionalLight("#fff1d6", 2.3);
@@ -279,9 +283,9 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
 
   function startLeap(to) {
     leap = { from: seat(current), to, start: now, turnFrom: frog.object.rotation.y };
+    frog.idle.fadeOut(0.1);
     const action = frog.leap;
-    action.reset();
-    action.play();
+    action.reset().setEffectiveWeight(1).fadeIn(0.06).play();
     water.ripple(pads[current].x, pads[current].z, now + 0.25, 0.6);
   }
 
@@ -335,37 +339,45 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
     }
 
     const frogObject = frogModel.scene.clone(true);
+    const divingGear = [];
     frogObject.traverse((object) => {
-      if (object.isMesh) object.castShadow = true;
+      if (object.isMesh) object.castShadow = !object.material.transparent;
+      if (object.userData.divingGear) {
+        object.visible = false;
+        divingGear.push(object);
+      }
     });
-    frogObject.scale.setScalar(1.1);
+    frogObject.scale.setScalar(1.4);
     const mixer = new THREE.AnimationMixer(frogObject);
     const clip = (name) => frogModel.animations.find((item) => item.name === name);
     const idle = mixer.clipAction(clip("Idle"));
     const leapAction = mixer.clipAction(clip("Leap"));
     leapAction.setLoop(THREE.LoopOnce, 1);
+    leapAction.clampWhenFinished = true;
     idle.play();
     scene.add(frogObject);
-    frog = { object: frogObject, mixer, idle, leap: leapAction };
+    frog = { object: frogObject, mixer, idle, leap: leapAction, divingGear };
     frogObject.position.copy(seat(current));
-    faceToward(current + 1, 1);
+    faceRest(1);
     onStage(current + 1);
     draw();
   }).catch(() => {});   // no models: the water and waterfall still show
 
-  // Turn the frog toward a pad (or toward the camera, after the last one)
-  function faceToward(index, amount) {
+  // Rest toward the viewer instead of staring at the next pad with her back to us.
+  function restYaw() {
     const from = frog.object.position;
-    const target = index < STAGES ? seat(index) : new THREE.Vector3(from.x, 0, from.z + 5);
-    const want = Math.atan2(target.x - from.x, target.z - from.z);
-    let turn = want - frog.object.rotation.y;
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-    frog.object.rotation.y += turn * amount;
+    return Math.atan2(camera.position.x - from.x, camera.position.z - from.z);
   }
+  function turnToward(want, amount) {
+    const turn = want - frog.object.rotation.y;
+    frog.object.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * amount;
+  }
+  function faceRest(amount) { turnToward(restYaw(), amount); }
 
   function updateFrog(delta) {
     if (!frog) return;
     frog.mixer.update(delta);
+    if (dive) return;
     if (leap) {
       const elapsed = now - leap.start;
       // The clip crouches for the first 0.2s, flies from 0.2s to 0.65s, and squashes down on landing
@@ -373,24 +385,33 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
       const eased = fly * fly * (3 - 2 * fly);
       const to = seat(leap.to);
       const position = leap.from.clone().lerp(to, eased);
-      position.y += Math.sin(fly * Math.PI) * (1.4 + leap.from.distanceTo(to) * 0.12);
+      position.y += 4 * fly * (1 - fly) * (0.95 + leap.from.distanceTo(to) * 0.10);
       frog.object.position.copy(position);
       // Turn to face where it's going during the crouch
       const want = Math.atan2(to.x - leap.from.x, to.z - leap.from.z);
       let turn = want - leap.turnFrom;
       turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-      frog.object.rotation.y = leap.turnFrom + turn * THREE.MathUtils.clamp(elapsed / 0.2, 0, 1);
+      if (!leap.landed) frog.object.rotation.y = leap.turnFrom + turn * ease(THREE.MathUtils.clamp(elapsed / 0.2, 0, 1));
+      else faceRest(1 - Math.pow(0.001, delta));
+      frog.object.rotation.x = -0.14 * Math.sin(fly * Math.PI);
+      frog.object.rotation.z = Math.sin(fly * Math.PI) * Math.sign(turn) * 0.05;
       if (fly >= 1 && !leap.landed) {
         leap.landed = true;
         land(leap.to);
       }
       if (elapsed >= LEAP_SECONDS) {
         leap = null;
+        frog.object.rotation.x = 0;
+        frog.object.rotation.z = 0;
         if (queue.length) startLeap(queue.shift());
+        else {
+          frog.leap.fadeOut(0.1);
+          frog.idle.reset().setEffectiveWeight(1).fadeIn(0.12).play();
+        }
       }
     } else {
       frog.object.position.copy(seat(current));
-      faceToward(current + 1, 1 - Math.pow(0.02, delta));   // slowly turn to look at the next pad
+      faceRest(1 - Math.pow(0.001, delta));
     }
   }
 
@@ -421,8 +442,24 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
       const x = (projected.x * 0.5 + 0.5) * width;
       const y = (-projected.y * 0.5 + 0.5) * height;
       label.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(0, -50%)`;
-      label.style.opacity = "1";
+      label.style.opacity = Math.abs(projected.x) < 1.05 && Math.abs(projected.y) < 1.05 ? "1" : "0";
     });
+    if (portal && pads[current]) {
+      const pad = pads[current];
+      projected.set(pad.x, pad.object.position.y + 0.8, pad.z);
+      projected.project(camera);
+      const x = (projected.x * 0.5 + 0.5) * width;
+      const y = (-projected.y * 0.5 + 0.5) * height;
+      const w = portal.offsetWidth;
+      const h = portal.offsetHeight;
+      const gap = Math.max(90, width * 0.09);   // the camera keeps Cassie in the middle, so leave room for her
+      const left = width <= 640
+        ? (x > width / 2 ? width - w - 16 : 16)
+        : (x > width / 2 ? x - w - gap : x + gap);   // beside Cassie, not over her
+      portal.style.left = `${Math.max(16, Math.min(width - w - 16, left))}px`;
+      portal.style.top = `${Math.max(width <= 640 ? 88 : 110, Math.min(height - h - 16, y - h - 30))}px`;
+      portal.style.visibility = leap || dive ? "hidden" : "visible";
+    }
   }
 
   // Click a lily pad to send the frog there
@@ -479,6 +516,11 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
     if (event.detail?.move !== "dive" || still || dive) return;
     queue.length = 0;
     leap = null;
+    if (frog) {
+      // no diving gear here: she only wears it underwater, on the Projects page (components/CassieSwimmer.jsx)
+      frog.leap.reset().setEffectiveWeight(1).play();
+      frog.idle.fadeOut(0.08);
+    }
     const from = frog ? frog.object.position.clone() : new THREE.Vector3(0, 0, 0);
     // she jumps forward, toward you, into open water in front of her pad
     const splash = new THREE.Vector3(from.x * 0.85, 0, from.z + 1.9);
@@ -494,13 +536,18 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
     const p = Math.min(1, (clock - dive.start) / dive.duration);
     // Cassie: crouch, fly in an arc, then plunge under (she's gone once she's below the surface)
     if (frog) {
-      const fly = THREE.MathUtils.clamp((p - 0.05) / 0.35, 0, 1);
+      // Briefly show her gearing up before the launch; then point her fins skyward at entry.
+      const fly = THREE.MathUtils.clamp((p - 0.16) / 0.36, 0, 1);
+      const yaw = Math.atan2(dive.splash.x - dive.from.x, dive.splash.z - dive.from.z);
+      turnToward(yaw, 0.2);
+      frog.object.rotation.x = THREE.MathUtils.smoothstep(fly, 0.35, 1) * Math.PI * 0.42;
+      frog.object.rotation.z = 0;
       const position = dive.from.clone().lerp(dive.splash, fly);
-      position.y = dive.from.y * (1 - fly) + Math.sin(fly * Math.PI) * 1.6 - (fly >= 1 ? (p - 0.4) * 5 : 0);
+      position.y = dive.from.y * (1 - fly) + Math.sin(fly * Math.PI) * 1.6 - (fly >= 1 ? (p - 0.52) * 5 : 0);
       frog.object.position.copy(position);
       frog.object.visible = position.y > -0.25;
     }
-    if (p > 0.4 && !dive.splashed) {
+    if (p > 0.52 && !dive.splashed) {
       dive.splashed = true;
       water.ripple(dive.splash.x, dive.splash.z, now, 1.6);
       water.ripple(dive.splash.x, dive.splash.z, now + 0.18, 1.2);
@@ -538,10 +585,22 @@ export function createPondScene(canvas, { still = false, labels = [], onStage = 
     else updateFrog(delta);
     mouse.smoothX += (mouse.x - mouse.smoothX) * 0.04;
     mouse.smoothY += (mouse.y - mouse.smoothY) * 0.04;
-    camera.position.copy(CAMERA_HOME).multiplyScalar(distance);
-    camera.position.x += mouse.smoothX * 0.9 + Math.sin(now * 0.12) * 0.3;
-    camera.position.y -= mouse.smoothY * 0.5;
-    camera.position.z += Math.sin(now * 0.1) * 0.2;
+    // Follow Cassie: ease toward her, only a little of each jump's height so the view doesn't bounce
+    if (frog) {
+      const at = frog.object.position;
+      const target = new THREE.Vector3(at.x, 0.3 + Math.max(0, at.y) * 0.25, at.z);
+      // mid-hop, look a little ahead to where she'll land, so she stays well in view
+      if (leap) target.lerp(seat(leap.to).setY(target.y), 0.35);
+      if (!following || still) follow.copy(target);
+      else follow.lerp(target, 1 - Math.pow(0.004, delta));
+      following = true;
+    }
+    lookAt.copy(follow);
+    const step = camera.aspect < 1 ? 1.45 : 1;   // narrow screens step back a little
+    camera.position.copy(follow).addScaledVector(FOLLOW, step);
+    camera.position.x += mouse.smoothX * 0.6 + Math.sin(now * 0.12) * 0.15;
+    camera.position.y -= mouse.smoothY * 0.35;
+    camera.position.z += Math.sin(now * 0.1) * 0.1;
     if (arrive) {
       const p = Math.min(1, (clock - arrive.start) / arrive.duration);
       const settled = 1 - Math.pow(1 - p, 3);   // fast at first, settling gently
