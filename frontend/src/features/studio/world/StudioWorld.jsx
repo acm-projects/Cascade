@@ -28,6 +28,10 @@ const CLIFF_ROOM = 5.2;      // the waterfall cliff is big: it sits this much fu
 // brings the full cards back
 const FAR_IN = 0.55;
 const FAR_OUT = 0.62;
+// Zoomed out further still (pixels per world unit), the small cards would start to overlap, so clips become
+// just their name ("P1 · Clip 5") in a little label: click one to fly in to it
+const TINY_IN = 20;
+const TINY_OUT = 22;
 
 function toWorld(nodes, edges) {
   const flat = nodes.map((node) => {
@@ -55,6 +59,7 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
   const sceneRef = useRef(null);
   const cardRefs = useRef(new Map());
   const farRef = useRef(false);       // zoomed far out: the cards are showing as small labels
+  const tinyRef = useRef(false);      // zoomed out further: clips show only their name
   const insetsRef = useRef(insets);   // the latest insets(), read whenever the camera frames the island
   useEffect(() => { insetsRef.current = insets; });
   const [failed, setFailed] = useState(false);
@@ -79,6 +84,8 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
           farRef.current = zoomScale < (farRef.current ? FAR_OUT : FAR_IN);
           const far = farRef.current;
           holder.classList.toggle("is-far", far);
+          tinyRef.current = pixelsPerUnit < (tinyRef.current ? TINY_OUT : TINY_IN);
+          holder.classList.toggle("is-tiny", tinyRef.current);
           const scale = far ? 1 : Math.min(1.1, Math.max(FAR_IN, zoomScale));
           for (const [id, element] of cardRefs.current) {
             const place = places[id];
@@ -113,6 +120,14 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
     if (files.length) onDropFile?.(files);
   }
 
+  // Zoomed all the way out, a clip's label is just a button: fly in to that clip
+  const flyIn = (id) => (event) => {
+    if (!tinyRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+    sceneRef.current?.focusOn(id);
+  };
+
   const keep = (id) => (element) => {
     if (element) cardRefs.current.set(id, element);
     else cardRefs.current.delete(id);
@@ -122,7 +137,8 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
     <div ref={holderRef} className="studio-world" onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
       <div className="studio-world-cards">
         {nodes.map((node) => (
-          <div key={node.id} ref={keep(node.id)} className={`studio-world-card is-${node.type}`}>
+          <div key={node.id} ref={keep(node.id)} className={`studio-world-card is-${node.type}`}
+            onClickCapture={node.type === "clip" ? flyIn(node.id) : undefined}>
             {node.type === "source" && <SourceCard data={node.data} />}
             {node.type === "clip" && <ClipCard data={node.data} />}
             {node.type === "generation" && <PadLabel data={node.data} />}

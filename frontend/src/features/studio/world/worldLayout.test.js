@@ -11,7 +11,7 @@ const prompt = (id, count, from = "source") => {
 const spread = (spots) => Math.min(...spots.flatMap((a, i) => spots.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.z - b.z))));
 
 test("One clip sits straight ahead of its pond; a few spread a little; never on top of each other", () => {
-  assert.deepEqual(ringOffsets(1), [[6.75, 0]]);
+  assert.deepEqual(ringOffsets(1), [[9, 0]]);
   for (const count of [2, 3, 5, 11, 20]) {
     const spots = ringOffsets(count).map(([x, z]) => ({ x, z }));
     assert.equal(spots.length, count);
@@ -20,19 +20,27 @@ test("One clip sits straight ahead of its pond; a few spread a little; never on 
   }
 });
 
-test("Small fans (2-5 clips) keep their clips well apart, so the cards don't overlap", () => {
-  for (const count of [2, 3, 4, 5]) {
+test("However many clips a prompt finds, every two are at least 15 apart, so the cards never pile up", () => {
+  for (let count = 2; count <= 40; count += 1) {
     const spots = ringOffsets(count).map(([x, z]) => ({ x, z }));
-    assert.ok(spread(spots) >= 8.9, `${count} clips are at least 9 apart`);
+    assert.ok(spread(spots) >= 14.9, `${count} clips are at least 15 apart`);
   }
 });
 
-test("Lots of clips stay compact: 11 clips reach about as far across as along", () => {
+test("Lots of clips grow outward in rings, not into one long column", () => {
   const spots = ringOffsets(11);
   const along = Math.max(...spots.map(([x]) => x));
   const across = Math.max(...spots.map(([, z]) => z)) - Math.min(...spots.map(([, z]) => z));
-  assert.ok(across < along * 1.6, "not a long column");
-  assert.ok(across < 11 * 10.2 * 0.5, "far shorter than the old column of 11");
+  assert.ok(across < along * 1.8, "not a long column");
+  assert.ok(across < 11 * 15, "shorter than a column of 11");
+});
+
+test("Two prompts' wheels never put clips near each other either", () => {
+  const a = prompt("g1", 13);
+  const b = prompt("g2", 15, "g1-c4");
+  const spots = layoutWorld([source, ...a.nodes, ...b.nodes], [...a.edges, ...b.edges]);
+  const clips = [...a.nodes, ...b.nodes].filter((node) => node.type === "clip").map((node) => spots.get(node.id));
+  assert.ok(spread(clips) >= 14.9);
 });
 
 test("The first prompt's pond is level with the uploaded video; a second prompt stacks below without overlapping", () => {

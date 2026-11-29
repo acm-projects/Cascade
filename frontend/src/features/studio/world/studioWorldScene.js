@@ -22,7 +22,7 @@ import { waterDisc, waterMaterial, waterfallLipGeometry, fallGeometry, instances
 // createStudioWorld(canvas, { still, onFrame, insets }) returns
 //   setGraph({ nodes, edges }) - nodes: [{ id, type: "source" | "generation" | "clip", x, z, picked, busy }]
 //                                edges: [{ id, source, target, busy }]   (x / z in world units on the ground)
-//   zoomBy(factor), fit() (also resets the angle), stop()
+//   zoomBy(factor), focusOn(id) (fly in close to one card), fit() (also resets the angle), stop()
 //   onFrame(spots, scale) - every frame: spots = { [id]: { x, y } } in canvas pixels, scale = pixels per world unit
 //   insets() - optional: { top, right, bottom, left } in pixels of the canvas covered by the page's panels
 //              (when the world is the whole page's background); fitting frames the island in the space left
@@ -32,6 +32,11 @@ const SEA = -0.6;          // the sea's surface
 const LOW = 0.6;           // the top of the lowest terrace
 const STEP = 1.2;          // how much each terrace steps down
 const VIEW_HEIGHT = 18;    // world units shown top to bottom at zoom 1
+// The island can get very big (worldLayout.js keeps every clip 15 apart), so the camera doesn't always shrink it
+// all to fit: it never starts further out than READ_PPU pixels per world unit, where the small cards are still
+// readable and don't overlap, and frames the newest prompt instead. Zoom out past it to see the whole island.
+const READ_PPU = 24;
+const CLOSE_PPU = 60;      // clicking a clip's little label from far out flies in this close
 const START_AZIMUTH = 1.12;                           // around the island (0 = from +z); turned so a prompt's clips spread sideways
 const START_ELEVATION = Math.atan2(1.2, Math.SQRT2);  // up from the ground (about 40°)
 const MIN_ELEVATION = 0.22;
@@ -90,6 +95,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
   let knownNodes = new Set();
   let knownEdges = new Set();
   let rising = null;     // { group, start } while new land is rising
+  let focus = [];        // ids the camera frames first when the whole island is too big: the newest prompt
   let splash = null;     // { group, start, rings, puffs } the foam where it breaks the surface
 
   function clear() {
@@ -200,10 +206,13 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
       instances(group, new THREE.DodecahedronGeometry(0.09, 0), list.pebbles);
     }
 
-    // Trees, palms, ferns, bushes, mushrooms and rocks on the free tiles
+    // Trees, palms, ferns, bushes, mushrooms and rocks on the free tiles. Each one is its own little model, so on a
+    // very big island they thin out (about PLANTS of them at most) to keep it smooth
+    const PLANTS = 1300;
+    const chance = Math.min(0.24, PLANTS / Math.max(1, tiles.length));
     for (const tile of tiles) {
       const random = tile.random;
-      if (tile.edge || !keepClear(tile.x, tile.z, 1.5) || random() > 0.24) continue;
+      if (tile.edge || !keepClear(tile.x, tile.z, 1.5) || random() > chance) continue;
       const kind = random();
       const at = new THREE.Vector3(tile.x + (random() - 0.5) * 0.4, tile.h, tile.z + (random() - 0.5) * 0.4);
       const turn = random() * Math.PI * 2;
@@ -623,6 +632,10 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     } else {
       rising = null;
     }
+    // What the camera frames first: what just appeared, or else the latest prompt's pond and its clips
+    const fresh = firstTime ? [] : nodes.filter((node) => !knownNodes.has(node.id)).map((node) => node.id);
+    const latest = [...nodes].reverse().find((node) => node.type === "generation");
+    focus = fresh.length ? fresh : latest ? [latest.id, ...edges.filter((edge) => edge.source === latest.id).map((edge) => edge.target)] : [];
     knownTiles = new Set(tiles.map((tile) => `${tile.x},${tile.z}`));
     knownNodes = new Set(nodes.map((node) => node.id));
     knownEdges = new Set(edges.map((edge) => edge.id));
@@ -703,7 +716,41 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
   }
   const pixelsPerUnit = () => (height / VIEW_HEIGHT) * camera.zoom;
 
-  // Frame the island. smooth: glide there over about a second instead of jumping.
+  // Where some points land on screen, measured from the pivot (in world units across and up the screen)
+  function framing(points) {
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    const xs = points.map((c) => c.clone().sub(pivot).dot(right));
+    const ys = points.map((c) => c.clone().sub(pivot).dot(up));
+    return {
+      x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2,
+      spanX: Math.max(...xs) - Math.min(...xs), spanY: Math.max(...ys) - Math.min(...ys),
+    };
+  }
+  // The part of the canvas the page's panels don't cover
+  function openArea() {
+    const { left = 0, right = 0, top = 0, bottom = 0 } = insets() || {};
+    return {
+      left, right, top, bottom,
+      width: Math.max(width * 0.3, width - left - right),
+      height: Math.max(height * 0.3, height - top - bottom),
+    };
+  }
+  // Point the view at a framing's middle, in the middle of the open area (not under the panels)
+  function aimAt(frame, zoom) {
+    const open = openArea();
+    const unitsPerPixel = VIEW_HEIGHT / height / zoom;
+    return { x: frame.x - ((open.left - open.right) / 2) * unitsPerPixel, y: frame.y + ((open.top - open.bottom) / 2) * unitsPerPixel, zoom };
+  }
+  function zoomToFit(frame) {
+    const open = openArea();
+    return 0.92 * Math.min((VIEW_HEIGHT * open.width / height) / Math.max(frame.spanX, 0.01), (VIEW_HEIGHT * open.height / height) / Math.max(frame.spanY, 0.01));
+  }
+  // A spot's ground and the card floating above it
+  const withCard = (point) => [point.clone(), point.clone().setY(point.y + 5.8)];
+
+  // Frame the island: all of it if it fits at a readable size, else the newest prompt at a readable size.
+  // smooth: glide there over about a second instead of jumping.
   function fit(smooth = false) {
     const before = { pivot: pivot.clone(), x: offset.x, y: offset.y, zoom: camera.zoom };
     pivot.copy(pivotGoal);
@@ -714,28 +761,21 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     // Frame what matters: the land with the cliff, pads and clips, with room for the cards above their spots
     const corners = [];
     for (const x of [bounds.min.x - 1.5, bounds.max.x + 1.5]) for (const z of [bounds.min.z - 1.5, bounds.max.z + 1.5]) for (const y of [SEA - 1, LOW]) corners.push(new THREE.Vector3(x, y, z));
-    for (const { point } of spots) corners.push(point.clone().setY(point.y + 5.8));
-    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
-    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-    // where each corner lands on screen, measured from the pivot
-    const xs = corners.map((c) => c.clone().sub(pivot).dot(right));
-    const ys = corners.map((c) => c.clone().sub(pivot).dot(up));
-    const spanX = Math.max(...xs) - Math.min(...xs);
-    const spanY = Math.max(...ys) - Math.min(...ys);
-    offset.x = (Math.max(...xs) + Math.min(...xs)) / 2;
-    offset.y = (Math.max(...ys) + Math.min(...ys)) / 2;
-    // Fit into the part of the canvas the page's panels don't cover, and slide the view so the island sits in
-    // the middle of that open part instead of the middle of the canvas
-    const cover = insets() || {};
-    const { left: coverLeft = 0, right: coverRight = 0, top: coverTop = 0, bottom: coverBottom = 0 } = cover;
-    const openWidth = Math.max(width * 0.3, width - coverLeft - coverRight);
-    const openHeight = Math.max(height * 0.3, height - coverTop - coverBottom);
-    camera.zoom = THREE.MathUtils.clamp(0.92 * Math.min((VIEW_HEIGHT * openWidth / height) / spanX, (VIEW_HEIGHT * openHeight / height) / spanY), 0.12, 3);
-    const unitsPerPixel = VIEW_HEIGHT / height / camera.zoom;
-    offset.x -= ((coverLeft - coverRight) / 2) * unitsPerPixel;
-    offset.y += ((coverTop - coverBottom) / 2) * unitsPerPixel;
-    // Remember this framing: moving and zooming out are kept within reach of it (keepIslandInView)
-    home = { x: offset.x, y: offset.y, zoom: camera.zoom, reach: Math.max(spanX, spanY) / 2 };
+    for (const { point } of spots) corners.push(...withCard(point));
+    const whole = framing(corners);
+    const wholeZoom = THREE.MathUtils.clamp(zoomToFit(whole), 0.05, 3);
+    // Remember the whole island: moving and zooming out are kept within reach of it (keepIslandInView)
+    home = { ...aimAt(whole, wholeZoom), reach: Math.max(whole.spanX, whole.spanY) / 2 };
+    let view = home;
+    const readZoom = (READ_PPU * VIEW_HEIGHT) / height;
+    if (wholeZoom < readZoom) {
+      const near = spots.filter(({ id }) => focus.includes(id)).flatMap(({ point }) => withCard(point));
+      const frame = near.length ? framing(near) : whole;
+      view = aimAt(frame, THREE.MathUtils.clamp(zoomToFit(frame), readZoom, Math.max(readZoom, 1)));
+    }
+    offset.x = view.x;
+    offset.y = view.y;
+    camera.zoom = view.zoom;
     if (smooth && !still) {
       glide = { pivot: pivot.clone(), x: offset.x, y: offset.y, zoom: camera.zoom };
       pivot.copy(before.pivot);
@@ -748,11 +788,28 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     placeCamera();
   }
 
+  // Fly in close to one card (clicking a clip's little label when zoomed far out)
+  function focusOn(id) {
+    const spot = spots.find((item) => item.id === id);
+    if (!spot) return;
+    if (glide) { pivot.copy(glide.pivot); placeCamera(); }
+    camera.updateMatrixWorld();
+    const view = aimAt(framing(withCard(spot.point)), Math.min(3, Math.max(camera.zoom, (CLOSE_PPU * VIEW_HEIGHT) / height)));
+    glide = { pivot: pivot.clone(), ...view };
+    if (still) {
+      offset.x = view.x;
+      offset.y = view.y;
+      camera.zoom = view.zoom;
+      glide = null;
+      placeCamera();
+    }
+  }
+
   // Limits, so you can't lose the island: you can move it toward the edge of the screen but never off it
   // (a good part of it always stays in view), and zoom out only a little past the view that fits it all.
   let home = null;   // { x, y, zoom, reach }: the last fitted view, and how far the island reaches from its middle
   function minZoom() {
-    return home ? Math.max(0.12, home.zoom * 0.6) : 0.12;
+    return home ? Math.max(0.05, home.zoom * 0.6) : 0.12;
   }
   function keepIslandInView() {
     if (!home) return;
@@ -762,8 +819,8 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     const openHalfX = (Math.max(width * 0.3, width - (cover.left || 0) - (cover.right || 0)) / 2) * unitsPerPixel;
     const openHalfY = (Math.max(height * 0.3, height - (cover.top || 0) - (cover.bottom || 0)) / 2) * unitsPerPixel;
     // the island's middle may move most of the way out, but the island always stays across the open area's middle
-    const maxX = Math.max(openHalfX * 0.5, home.reach * 0.8);
-    const maxY = Math.max(openHalfY * 0.5, home.reach * 0.8);
+    const maxX = Math.max(openHalfX * 0.5, home.reach);
+    const maxY = Math.max(openHalfY * 0.5, home.reach);
     offset.x = THREE.MathUtils.clamp(offset.x, home.x - maxX, home.x + maxX);
     offset.y = THREE.MathUtils.clamp(offset.y, home.y - maxY, home.y + maxY);
   }
@@ -942,6 +999,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
   return {
     setGraph,
     zoomBy,
+    focusOn,
     fit: resetView,
     stop() {
       stopped = true;

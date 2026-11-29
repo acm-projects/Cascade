@@ -2,8 +2,10 @@
 // like the spokes of a wheel, instead of one long column. That keeps the island roughly square however many clips a
 // prompt finds, so the camera doesn't have to zoom far out and the cards above the clips don't pile up.
 //
-//   the first 5 clips  - a close ring around the pond (1 clip sits straight ahead, 2-4 spread a little)
-//   clips 6 and up     - a wider ring behind, then a wider one again, each in the gaps of the one before
+//   1-4 clips    - one fan in front of the pond (1 clip sits straight ahead)
+//   5 and up     - rings, each further out and holding more; outer rings hold more because they're longer
+// Every clip is at least GAP away from every other one: the island just grows (it can get very big), and the
+// camera (studioWorldScene.js) starts zoomed in on the newest prompt instead of shrinking everything to fit.
 //
 // A prompt's "wheel" is its pond plus its rings. Wheels made from the uploaded video sit in the first column; a wheel
 // made from clips (a branch: "find more like this one", or combining clips) sits in the next column to the right,
@@ -13,41 +15,40 @@
 // Positions are in the island's units: x runs along the flow (left to right), z across it.
 
 const FIRST_X = 8.17;            // where the first column of ponds sits (the same as before)
-const ONE_CLIP = [6.75, 0];      // a prompt that found one clip: straight ahead of the pond
-const RING_GAP = 9.5;            // how much further out each ring is
+const ONE_CLIP = [9, 0];         // a prompt that found one clip: straight ahead of the pond
+const GAP = 15;                  // any two clips are at least this far apart, so their cards never pile up
+const FIRST_RING = 20;           // how far out the first ring of a big fan is
+const RING_GAP = 16;             // how much further out each ring after it is
 const STRETCH = 1.2;             // rings are a little wider along the flow, so the spokes have room
-const SPREAD = 150;              // a full ring fans out over this many degrees
-const CAPACITY = [5, 8, 11, 14]; // how many clips each ring holds (inner first)
-const SMALL_GAP = 9;             // how far apart neighbours in a small fan (2-5 clips) are, at least
-const CARD_ROOM = 3;             // room around the outer clips for their cards
-const COLUMN_GAP = 5;            // between one column's wheels and the next column's ponds
-const WHEEL_GAP = 3;             // between two wheels in the same column
+const SPREAD = 160;              // a ring fans out over at most this many degrees
+const CARD_ROOM = 5;             // room around the outer clips for their cards
+const COLUMN_GAP = 8;            // between one column's wheels and the next column's ponds
+const WHEEL_GAP = 6;             // between two wheels in the same column
+
+/** Degrees between neighbours on a ring of this radius, so they are GAP apart. */
+const stepAt = (radius) => (2 * Math.asin(Math.min(1, GAP / (2 * radius))) * 180) / Math.PI;
 
 /** Where n clips sit around their pond, as [along, across] offsets from it, in order (top of the fan first). */
 export function ringOffsets(count) {
   if (count <= 0) return [];
   if (count === 1) return [ONE_CLIP];
-  if (count <= CAPACITY[0]) {
-    // One small fan: keep neighbours about as far apart as the old column did (SMALL_GAP), so their cards don't
-    // overlap when you zoom in. Up to 60 degrees apart; a fan of 4 or 5 also moves out a little to make room.
-    const step = Math.min(60, 160 / (count - 1));
-    const radius = Math.max(RING_GAP, SMALL_GAP / (2 * Math.sin((step * Math.PI) / 360)));
-    return Array.from({ length: count }, (_, i) => {
-      const angle = ((i - (count - 1) / 2) * step * Math.PI) / 180;
-      return [2 + Math.cos(angle) * radius * STRETCH, Math.sin(angle) * radius];
-    });
+  const fan = (here, radius, step) => Array.from({ length: here }, (_, i) => {
+    const angle = ((i - (here - 1) / 2) * step * Math.PI) / 180;
+    return [2 + Math.cos(angle) * radius * STRETCH, Math.sin(angle) * radius];
+  });
+  if (count <= 4) {
+    // One small fan: up to 60 degrees apart, moved out just enough that neighbours are GAP apart
+    const step = Math.min(60, SPREAD / (count - 1));
+    return fan(count, Math.max(GAP, GAP / (2 * Math.sin((step * Math.PI) / 360))), step);
   }
+  // Rings: each one holds as many clips as fit GAP apart inside SPREAD degrees, so outer rings hold more
   const spots = [];
   let left = count;
   for (let ring = 0; left > 0; ring += 1) {
-    const capacity = CAPACITY[Math.min(ring, CAPACITY.length - 1)] + Math.max(0, ring - CAPACITY.length + 1) * 3;
-    const here = Math.min(left, capacity);
-    const step = SPREAD / capacity;            // degrees between neighbours on this ring
-    const radius = RING_GAP * (ring + 1);
-    for (let i = 0; i < here; i += 1) {
-      const angle = ((i - (here - 1) / 2) * step * Math.PI) / 180;
-      spots.push([2 + Math.cos(angle) * radius * STRETCH, Math.sin(angle) * radius]);
-    }
+    const radius = FIRST_RING + RING_GAP * ring;
+    const step = stepAt(radius);
+    const here = Math.min(left, Math.floor(SPREAD / step) + 1);
+    spots.push(...fan(here, radius, step));
     left -= here;
   }
   return spots;

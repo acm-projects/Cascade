@@ -170,6 +170,21 @@
 /* the "Pick clip" switch stays, smaller, so you can still pick from far away */
 .studio-world.is-far .studio-clip-select { font-size: 11px; padding: 4px 8px; }
 
+/* Zoomed out further (.is-tiny): a clip is just its name in a little label, so even a huge island stays tidy.
+   Clicking one flies in to it (StudioWorld.jsx). */
+.studio-world.is-tiny .studio-world-card.is-clip { cursor: pointer; }
+.studio-world.is-tiny .studio-clip-node {
+  width: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border-width: 2px;
+  box-shadow: 0 2px 0 var(--surface-edge), 0 4px 8px rgba(8, 60, 90, 0.3);
+}
+.studio-world.is-tiny .studio-clip-node > :not(.studio-clip-head) { display: none; }
+.studio-world.is-tiny .studio-clip-head { gap: 6px; font-size: 11px; opacity: 1; white-space: nowrap; }
+.studio-world.is-tiny .studio-clip-head span:last-child { display: none; }
+.studio-world.is-tiny .studio-clip-node.is-selected { background: var(--color-leaf); }
+
 /* Zoomed far out: the upload box keeps everything inside its smaller card */
 .studio-world.is-far .studio-drop { padding: 6px; gap: 3px; border-width: 2px; }
 .studio-world.is-far .studio-drop-icon { width: 36px; height: 28px; font-size: 14px; }
