@@ -743,3 +743,68 @@
   color: var(--export-ink);
 }
 .export-picked-note .export-link { display: inline; }
+
+/* ---------- Publish online, bubble style ----------
+   The post copy is a frosted glass bubble (like the New Project pop-up), and each place to post is a lily pad
+   floating under it: a round green pad with a notch, its logo in a white bubble, then its button. */
+.export-select-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.export-bubble-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 14px; border: 1.5px solid rgba(255, 255, 255, 0.95); border-radius: 999px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.95), rgba(214, 240, 250, 0.8));
+  box-shadow: inset 0 2px 1px #fff, inset 0 -3px 6px rgba(150, 215, 245, 0.35), 0 3px 8px rgba(20, 70, 110, 0.15);
+  color: #1f5f8f; font: 700 13px var(--font-ui); cursor: pointer; transition: transform 0.15s;
+}
+.export-bubble-pill:hover { transform: translateY(-1px); }
+.export-bubble-pill .ui-icon { font-size: 13px; }
+
+.export-right .export-post-copy {
+  align-items: stretch;
+  gap: 10px;
+  padding: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 26px;
+  background:
+    radial-gradient(120% 90% at 0% 100%, rgba(255, 180, 228, 0.2), transparent 55%),
+    radial-gradient(120% 90% at 100% 0%, rgba(140, 236, 255, 0.3), transparent 55%),
+    linear-gradient(170deg, rgba(255, 255, 255, 0.92), rgba(225, 243, 252, 0.7));
+  box-shadow: inset 0 2px 1px #fff, inset 0 -8px 18px rgba(150, 215, 245, 0.3), 0 8px 20px rgba(20, 70, 110, 0.14);
+}
+.export-post-copy .export-post-field input,
+.export-post-copy .export-post-field textarea {
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 2px 4px rgba(20, 70, 110, 0.12);
+}
+.export-post-copy .export-post-field textarea { border-radius: 16px; }
+.export-post-copy .export-post-field input:focus,
+.export-post-copy .export-post-field textarea:focus { outline: none; box-shadow: inset 0 2px 4px rgba(20, 70, 110, 0.12), 0 0 0 3px rgba(120, 220, 255, 0.55); }
+.export-post-copy .export-post-actions { justify-content: center; }
+
+.export-right .export-publish { gap: 12px; padding-top: 4px; border-top: 0; }
+.export-right .export-publish-row {
+  position: relative;
+  gap: 10px;
+  padding: 14px 18px 16px;
+  border-radius: 38px 38px 42px 42px / 34px 34px 44px 44px;
+  background:
+    radial-gradient(70% 60% at 30% 25%, rgba(255, 255, 255, 0.35), transparent 60%),
+    radial-gradient(circle at 50% 45%, #d6f2c4 0%, #b4e3a0 60%, #93d17f 100%);
+  box-shadow: inset 0 -6px 12px rgba(40, 110, 50, 0.3), inset 0 3px 2px rgba(255, 255, 255, 0.45), 0 6px 14px rgba(20, 70, 60, 0.22);
+  /* the lily pad's notch, cut in from the top right */
+  -webkit-mask: conic-gradient(from 8deg at 90% 26%, transparent 0 24deg, #000 24deg);
+  mask: conic-gradient(from 8deg at 90% 26%, transparent 0 24deg, #000 24deg);
+}
+.export-right .export-publish-row .export-social-title { color: #12452b; font-size: 18px; }
+.export-right .export-publish-row .export-social-title .ui-icon {
+  display: grid; place-items: center; box-sizing: content-box;
+  width: 18px; height: 18px; padding: 6px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #e6f7ff);
+  box-shadow: 0 2px 5px rgba(20, 70, 60, 0.25);
+}
+.export-right .export-publish-controls { padding-inline: 4px; }
+.export-right .export-publish-controls select {
+  border: 1.5px solid rgba(255, 255, 255, 0.95); border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, 0.9);
+}
+.export-right .export-publish-row .export-upload-status { color: #12452b; }

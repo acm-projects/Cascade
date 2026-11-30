@@ -190,18 +190,19 @@ function ExportPage() {
                     );
                   })}
                 </div>
-                <button type="button" className="export-link"
-                  onClick={() => setInZip(inZip.length === clips.length ? [] : clips.map(clipKey))}>
-                  {inZip.length === clips.length ? "Clear all" : "Select all"}
-                </button>
-                {hiddenCount > 0 && (
-                  <p className="export-picked-note">
-                    Showing the {clips.length} {clips.length === 1 ? "clip" : "clips"} you picked in the Editor.{" "}
-                    <button type="button" className="export-link" onClick={showAllClips}>
-                      Show {hiddenCount} more {hiddenCount === 1 ? "clip" : "clips"}
+                {/* Tick all or none, and bring back the clips left in the Editor: two small bubbles */}
+                <div className="export-select-actions">
+                  <button type="button" className="export-bubble-pill"
+                    onClick={() => setInZip(inZip.length === clips.length ? [] : clips.map(clipKey))}>
+                    {inZip.length === clips.length ? "Clear all" : "Select all"}
+                  </button>
+                  {hiddenCount > 0 && (
+                    <button type="button" className="export-bubble-pill" onClick={showAllClips}
+                      title={`Showing the ${clips.length} ${clips.length === 1 ? "clip" : "clips"} you picked in the Editor`}>
+                      <Icon name="plus" /> {hiddenCount} more {hiddenCount === 1 ? "clip" : "clips"}
                     </button>
-                  </p>
-                )}
+                  )}
+                </div>
               </section>
 
               <section className="export-destinations" aria-labelledby="export-destination-title">

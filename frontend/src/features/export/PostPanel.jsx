@@ -99,7 +99,7 @@ function PostPanel({ projectId, clip, onChange }) {
   if (!post) return <div className="export-panel-loading"><Spinner label="Loading post copy" /></div>;
 
   return (
-    <div className="export-post">
+    <div className="export-post export-post-copy">
       <h3 className="export-social-title">Post copy</h3>
       <label className="export-post-field">
         Title
