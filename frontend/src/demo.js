@@ -32,7 +32,7 @@ export function isDemoFiles(files) {
 
 // The prompts typed on stage: they fill the box when it is clicked
 export const DEMO_FIND_PROMPT = "Find the clips for a 15-second edit of our hike: the waterfall, each of us on our own (Kashmine, Manila, Abhishri, Sai and Mohammad), writing CASCADE on the rock, our fun moments together, and our one, two, three, Cascade.";
-export const DEMO_EDIT_PROMPT = "Make a 15-second edit of our hike in the style of my hike inspo, cut to its song. Open on the waterfall, introduce each of us one by one, show us writing our team name on the rock and our best moments together, and end on our team chant.";
+export const DEMO_EDIT_PROMPT = "Make a 15-second edit of our hike, cut on the beat to the music. Open on the waterfall, introduce each of us one by one, show us writing our team name on the rock and our best moments together, and end on our team chant.";
 export const DEMO_SONG = "Alive Again";
 
 // The post copy on Export for the demo edit
