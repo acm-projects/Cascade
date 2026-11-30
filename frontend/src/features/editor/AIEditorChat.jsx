@@ -33,8 +33,7 @@ function Storyboard({ board, cues, onSend, disabled }) {
   </section>;
 }
 
-export default function AIEditorChat({ messages, onSend, onClear, disabled, typing, result, cues, job, aiEdit, onUseTimeline, demo }) {
-  const analysis = result?.analysis;
+export default function AIEditorChat({ messages, onSend, onClear, disabled, typing, result, cues, job, aiEdit, demo }) {
   const placeholder = job
     ? 'Working on the edit. You can ask for changes when it finishes…'
     : typing ? 'Starting…' : aiEdit ? 'Ask for a change to this edit…' : 'Type “edit this clip”, or describe the edit you want…';
@@ -53,24 +52,9 @@ export default function AIEditorChat({ messages, onSend, onClear, disabled, typi
       </div>
       <small>Cassie is editing…</small>
     </section>}
-    {aiEdit && !job && <p className="ai-edit-current">
-      The Edited preview and Export use AI edit {aiEdit.version}, a finished film. Trim, Captions and the other tabs edit the source timeline.
-      <button type="button" className="editor-choice" onClick={onUseTimeline}>Use my timeline instead</button>
-    </p>}
     {result?.storyboard && <Storyboard board={result.storyboard} cues={cues} onSend={onSend} disabled={disabled} />}
     {onClear && <button type="button" className="editor-choice ai-editor-clear" onClick={onClear} disabled={typing || !messages.length}>
       Clear chat history
     </button>}
-    {result && <details className="ai-editor-receipt">
-      <summary>What changed</summary>
-      {analysis && <>
-        {analysis.observations?.map((item, index) => <p key={index}><b>{item.at.toFixed(2)}s</b> · {item.description}</p>)}
-        <p>{analysis.limitation}</p>
-      </>}
-      <ol>{result.report?.map((step, index) => <li key={index} className={`ai-editor-step ${step.status}`}>
-        <b>{step.status}</b> · {step.message}
-      </li>)}</ol>
-      {result.unsupported?.length > 0 && <p>Not applied: {result.unsupported.join('; ')}</p>}
-    </details>}
   </div>;
 }
