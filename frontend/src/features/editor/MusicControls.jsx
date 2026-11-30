@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import useApi from '../../api/useApi';
 import { audioAssetPath } from '../../api/editor';
 import Spinner from '../../components/ui/Spinner';
+import DEMO_MUSIC from '../../demoMusic.json';
 import './EditorControls.css';
 
 function AudioPreview({ path }) {
@@ -16,8 +17,9 @@ function AudioPreview({ path }) {
 
 export default function MusicControls({ projectId, clip, state, duration, change, demo = false }) {
   const api = useApi();
-  const [assets, setAssets] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Demo: the built-in tracks are saved with the app (demoMusic.json), so the list shows at once
+  const [assets, setAssets] = useState(demo ? DEMO_MUSIC : []);
+  const [loading, setLoading] = useState(!demo);
   const [error, setError] = useState('');
   const [uploading, setUploading] = useState(false);
   // Fetch the track list. The first load uses the initial "loading" state; Retry switches it back on first.
@@ -65,9 +67,11 @@ export default function MusicControls({ projectId, clip, state, duration, change
     {loading && <Spinner label="Loading available music" />}
     {!loading && !assets.length && <p>No tracks available. Upload your own audio.</p>}
     <h3>On your timeline</h3>
-    {state.ai_edit?.song && <div className="music-asset music-chosen"><strong>♪ {state.ai_edit.song}</strong>
+    {demo && <div className="music-asset music-chosen"><strong>♪ Sunroof</strong>
+      <small>music · Nicky Youre, dazy · cut on the beat and ducked under your voices</small></div>}
+    {!demo && state.ai_edit?.song && <div className="music-asset music-chosen"><strong>♪ {state.ai_edit.song}</strong>
       <small>music · your song · chosen for this edit by the AI Editor ({state.ai_edit.version}), cut on the beat and ducked under your voices</small></div>}
-    {!segments.length && !state.ai_edit?.song && <p>No added audio. Choose a track below or ask the chat.</p>}
+    {!demo && !segments.length && !state.ai_edit?.song && <p>No added audio. Choose a track below or ask the chat.</p>}
     {segments.map(segment => <fieldset className="editor-controls music-segment" key={segment.id}><legend>{assets.find(a => a.id === segment.asset_id)?.name || 'Saved audio'} · {segment.track}</legend>
       <label className="editor-control">Volume · {Math.round(segment.volume * 100)}%<input aria-label={`${segment.track} volume`} type="range" min="0" max="2" step=".01" value={segment.volume} onChange={e => update(segment.id, 'volume', Number(e.target.value))} /></label>
       {[['start', 'Timeline start (s)', 0, duration], ['duration', 'Duration (s)', .05, duration - segment.start], ['offset', 'Source trim start (s)', 0, assets.find(a => a.id === segment.asset_id)?.duration || 1200], ['fade_in', 'Fade in (s)', 0, 30], ['fade_out', 'Fade out (s)', 0, 30]].map(([key,label,min,max]) => <label className="editor-control" key={key}>{label}<input type="number" min={min} max={max} step=".05" value={segment[key]} onChange={e => update(segment.id, key, Number(e.target.value))} /></label>)}

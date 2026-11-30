@@ -1,0 +1,117 @@
+[
+ {
+  "id": "aud-c688e6d71b617399f88127af6f53dd8d",
+  "name": "Reel pulse",
+  "kind": "music",
+  "tags": [
+   "high",
+   "energy",
+   "reel",
+   "upbeat",
+   "beat",
+   "pulse"
+  ],
+  "duration": 32,
+  "license": "Cascade procedural synthesis; no third-party recording",
+  "source": "synthesized"
+ },
+ {
+  "id": "aud-681da1759873d818f6ae07d04c2e9d62",
+  "name": "Tension pulse",
+  "kind": "music",
+  "tags": [
+   "dramatic",
+   "tension",
+   "dark",
+   "fight",
+   "suspense"
+  ],
+  "duration": 30,
+  "license": "Cascade procedural synthesis; no third-party recording",
+  "source": "synthesized"
+ },
+ {
+  "id": "aud-68c0425826b6e91d56b0edd9bdbbb711",
+  "name": "Quiet reflection",
+  "kind": "music",
+  "tags": [
+   "calm",
+   "emotional",
+   "soft",
+   "background"
+  ],
+  "duration": 30,
+  "license": "Cascade procedural synthesis; no third-party recording",
+  "source": "synthesized"
+ },
+ {
+  "id": "aud-beab1caa944071ab1c452d1d24eea5fa",
+  "name": "Playful plucks",
+  "kind": "music",
+  "tags": [
+   "comic",
+   "funny",
+   "playful",
+   "teddy"
+  ],
+  "duration": 30,
+  "license": "Cascade procedural synthesis; no third-party recording",
+  "source": "synthesized"
+ },
+ {
+  "id": "aud-6c1310efcc24a2df1eef89d8cc2a32df",
+  "name": "Impact hit",
+  "kind": "sfx",
+  "tags": [
+   "impact",
+   "punch",
+   "hit",
+   "dramatic"
+  ],
+  "duration": 0.55,
+  "license": "Cascade procedural synthesis; no third-party recording",
+  "source": "synthesized"
+ },
+ {
+  "id": "aud-f93c55f1131e1409bb9c57edefe11118",
+  "name": "Air whoosh",
+  "kind": "sfx",
+  "tags": [
+   "whoosh",
+   "transition",
+   "zoom"
+  ],
+  "duration": 0.65,
+  "license": "Cascade procedural synthesis; no third-party recording",
+  "source": "synthesized"
+ },
+ {
+  "id": "aud-8c15bdefe42af2618cbe93250628f7e9",
+  "name": "Build riser",
+  "kind": "sfx",
+  "tags": [
+   "riser",
+   "build",
+   "tension",
+   "transition"
+  ],
+  "duration": 1.8,
+  "license": "Cascade procedural synthesis; no third-party recording",
+  "source": "synthesized"
+ },
+ {
+  "id": "aud-42f373266bc243456e4f8ee48795f0c0",
+  "name": "Bell accent",
+  "kind": "sfx",
+  "tags": [
+   "bell",
+   "ding",
+   "reaction",
+   "punchline",
+   "funny"
+  ],
+  "duration": 0.6,
+  "license": "Cascade procedural synthesis; no third-party recording",
+  "source": "synthesized"
+ }
+]
