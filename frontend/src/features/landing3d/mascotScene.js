@@ -27,7 +27,7 @@ const PLAIN_VIEW = { from: [0.35, 1.4, 3.0], at: [0, 0.45, 0] };
 // director: Cassie as a film director (beret, clapperboard, director's chair), built in Blender by
 // blender/director_cassie.py. "sit" is in the AI Editor chat's header; "stand" (next to the chair) is the other choice.
 const DIRECTOR_URLS = { sit: "/models/cassie_director_sit.glb", stand: "/models/cassie_director_stand.glb",
-  detective: "/models/cassie_detective.glb" };   // detective: blender/detective_cassie.py, in the AI Studio chat
+  detective: "/models/cassie_find.glb" };   // the same detective costume used for the How It Works portrait
 
 // Download each model once; every view makes its own copy of it
 const modelPromises = new Map();
@@ -83,7 +83,7 @@ function addMascot(scene, gltf, turn = 0.45) {
   const frog = gltf.scene.clone(true);
   frog.traverse((object) => {
     if (object.isMesh) {
-      object.castShadow = true;
+      object.castShadow = !object.material.transparent;
       object.receiveShadow = true;
     }
     if (object.userData.divingGear) object.visible = false;   // the pond Cassie's dive gear stays off here
@@ -131,7 +131,8 @@ export function createMascotScene(canvas, { still = false, plain = false, direct
   loadModel(url).then((gltf) => {
     if (stopped) return;
     let frog;
-    ({ mixer, frog } = addMascot(scene, gltf, director ? 0.3 : 0.45));
+    const turn = director === "detective" ? 0.13 : director ? 0.3 : 0.45;
+    ({ mixer, frog } = addMascot(scene, gltf, turn));
     if (director) frameAll(camera, frog);   // the chair makes her bigger than the other models, so fit the view to her
     if (still) {
       mixer.update(0);

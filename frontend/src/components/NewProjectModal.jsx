@@ -4,6 +4,7 @@ import Spinner from "./ui/Spinner";
 import { MEDIA_ACCEPT, VIDEO_ACCEPT, isSupportedMedia, isVideoFile } from "../utils/media";
 import "./NewProjectModal.css";
 import Icon from "./ui/Icon";
+import CassieSwimmer from "./CassieSwimmer";
 
 const MAX_NAME = 100;          // the backend's limit
 const MAX_FILES = 30;          // the backend joins up to 30 files into one source
@@ -85,6 +86,9 @@ function NewProjectModal({ onCreate, onClose }) {
 
   return (
     <Modal title="New project" className="new-project-modal" onClose={() => !creating && onClose()}>
+      <div className="new-project-cassie" aria-hidden="true">
+        <CassieSwimmer className="new-project-swimmer" />
+      </div>
       <form className="new-project" onSubmit={submit}>
         <label className="new-project-field">
           <span>Project name</span>

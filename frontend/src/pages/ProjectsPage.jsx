@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import "./ProjectsPage.css";
-import logo from "../assets/icons/cascade-logo.svg";
+import usePixelLogo from "../components/usePixelLogo";
 import searchIcon from "../assets/icons/search.svg";
 import { useProject } from "../context/projectContextValue";
 import { useLeafNavigate } from "../context/leafTransitionValue";
@@ -9,6 +9,7 @@ import useApi from "../api/useApi";
 import { deleteTrashedProjects, isTrashed, projectMatchesView } from "../utils/projectViews";
 import IsoWorld from "../features/landing3d/IsoWorld";
 import ProjectCard from "../components/ProjectCard";
+import ProjectRibbon from "../components/ProjectRibbon";
 import NewProjectModal from "../components/NewProjectModal";
 import UserAvatar from "../components/UserAvatar";
 import Button from "../components/ui/Button";
@@ -37,12 +38,14 @@ const emptyViews = {
 
 // Built from the Figma "Projects/Archive Page" (section 2, node 640:529)
 function ProjectsPage() {
+  const pixelLogo = usePixelLogo(19);
   const leafNavigate = useLeafNavigate();
   const api = useApi();
   const toast = useToast();
   const { openProject } = useProject();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
+  const [layout, setLayout] = useState("ribbon");
 
   // What we got from the backend
   const [projects, setProjects] = useState([]);
@@ -66,7 +69,7 @@ function ProjectsPage() {
   useEffect(() => {
     const body = bodyRef.current;
     const content = contentRef.current;
-    if (!body || !content) return undefined;
+    if (layout !== "grid" || !body || !content) return undefined;
     function lineUp() {
       const grid = content.querySelector(".projects-grid");
       const gridPadding = grid ? parseFloat(getComputedStyle(grid).paddingTop) : 0;
@@ -79,7 +82,7 @@ function ProjectsPage() {
     observer.observe(body);
     if (content.previousElementSibling) observer.observe(content.previousElementSibling);   // the title and search row
     return () => observer.disconnect();
-  }, [loading]);
+  }, [layout, loading]);
 
   const loadProjects = useCallback(() => {
     const thisLoad = ++loadCount.current;
@@ -202,6 +205,7 @@ function ProjectsPage() {
         <EmptyState icon={emptyViews[view.id][0]} title={emptyViews[view.id][1]} text={emptyViews[view.id][2]} />
       );
     }
+    if (layout === "ribbon") return <ProjectRibbon key={`${view.id}:${query}`} projects={shown} onOpen={handleOpen} onUpdate={handleUpdate} updating={updating} deleting={deleting} />;
     return (
       <div className="projects-grid">
         {shown.map((project) => (
@@ -216,13 +220,29 @@ function ProjectsPage() {
     );
   }
 
+  function renderFilters() {
+    return views.map((v) => (
+      <button
+        key={v.id}
+        type="button"
+        className={`projects-filter${v.id === view.id ? " active" : ""}`}
+        aria-current={v.id === view.id ? "page" : undefined}
+        onClick={() => chooseView(v.id)}
+      >
+        <svg className="projects-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{v.icon}</svg>
+        {v.label}
+      </button>
+    ));
+  }
+
   return (
     <div className="projects">
       <IsoWorld framing="underwater" />
       {/* Green top bar */}
       <header className="projects-bar">
         <Link to="/" className="projects-brand" title="Back to the home page">
-          <img src={logo} alt="" className="projects-leaf" />
+          <img src={pixelLogo} alt="" className="projects-leaf" />
           <span>Cascade</span>
         </Link>
         <div className="projects-bar-right">
@@ -238,29 +258,18 @@ function ProjectsPage() {
         </div>
       </header>
 
-      <div className="projects-body" ref={bodyRef}>
-        {/* Left sidebar: wooden view buttons */}
-        <nav className="projects-sidebar" aria-label="Project views">
-          {views.map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              className={`projects-filter${v.id === view.id ? " active" : ""}`}
-              aria-current={v.id === view.id ? "page" : undefined}
-              onClick={() => chooseView(v.id)}
-            >
-              <svg className="projects-filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"
-                strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{v.icon}</svg>
-              {v.label}
-            </button>
-          ))}
-          <CassieDiver />
-        </nav>
+      <div className={`projects-body${layout === "ribbon" ? " projects-body-ribbon" : ""}`} ref={bodyRef}>
+        {layout === "grid" && (
+          <nav className="projects-sidebar" aria-label="Project views">
+            {renderFilters()}
+            <CassieDiver />
+          </nav>
+        )}
 
         {/* Main area */}
         <main className="projects-main">
           <div className="projects-header">
-            <div>
+            <div className="projects-heading">
               <h1 className="projects-title">Your Projects</h1>
               <p className="projects-subtitle">Dive back in, or start something new</p>
             </div>
@@ -286,9 +295,20 @@ function ProjectsPage() {
                 + New Project
               </button>
             </div>
+            {layout === "ribbon" && (
+              <nav className="projects-ribbon-filters" aria-label="Project views">
+                {renderFilters()}
+              </nav>
+            )}
           </div>
 
-          <div className="projects-content" ref={contentRef}>{renderContent()}</div>
+          <div className={`projects-content${layout === "ribbon" ? " is-ribbon" : ""}`} ref={contentRef}>
+            <div className="projects-layout-switch" role="group" aria-label="Project layout">
+              <button type="button" aria-pressed={layout === "ribbon"} onClick={() => setLayout("ribbon")}>Current ribbon</button>
+              <button type="button" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}>Grid view</button>
+            </div>
+            {renderContent()}
+          </div>
         </main>
       </div>
 

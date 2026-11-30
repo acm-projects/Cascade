@@ -101,6 +101,9 @@
    area are soft glass bubbles inside it: a bright rim, a glossy highlight across the top and a faint pink-to-aqua
    shimmer at the edges. The chosen way to start glows aqua-green. */
 .ui-modal.new-project-modal {
+  --cassie-column: clamp(150px, 24vw, 220px);
+  --cassie-gap: var(--space-3);
+  width: min(740px, 100%);
   border: 1.5px solid rgba(255, 255, 255, 0.9);
   border-radius: 34px;
   background:
@@ -113,6 +116,44 @@
     inset 0 3px 2px rgba(255, 255, 255, 1),
     inset 0 -14px 30px rgba(170, 230, 255, 0.28),
     0 24px 60px rgba(4, 30, 60, 0.45);
+}
+
+.new-project-modal .ui-modal-header {
+  padding-inline-start: calc(var(--cassie-column) + var(--cassie-gap));
+}
+
+.new-project-modal .ui-modal-body {
+  display: grid;
+  grid-template-columns: var(--cassie-column) minmax(0, 1fr);
+  gap: var(--cassie-gap);
+}
+
+.new-project-cassie {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border-radius: 24px;
+  background: radial-gradient(ellipse at center, rgba(126, 227, 230, 0.45), transparent 72%);
+}
+
+.new-project-swimmer {
+  width: 100%;
+  height: 240px;
+}
+
+.new-project-field input {
+  min-width: 0;
+}
+
+.new-project-drop strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .new-project-modal .ui-modal-header { padding-inline-start: 0; }
+  .new-project-modal .ui-modal-body { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .new-project-swimmer { height: clamp(64px, 15dvh, 100px); }
+  .new-project-actions { flex-wrap: wrap; }
 }
 
 .new-project-modal .new-project-field input,
