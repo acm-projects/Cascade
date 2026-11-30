@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import look, settings, accents
+from . import look, settings, accents, phone, stack
 
 LOG = logging.getLogger(__name__)
 FPS = look.FPS
@@ -929,7 +929,12 @@ class Composer:
                 side = -1 if o.data.get('n', 0) % 2 == 0 else 1   # each word slides in from the other side, zooming down
                 drift = (t-o.t0)*W*.02*side                         # and keeps drifting a little while it stays
                 look.paste(frame, sp, W/2+side*(1-k)*W*.18+drift, H*.5, alpha=k, scale=1.3-.3*k+.04*(t-o.t0))
+        for o in active:
+            if o.kind == 'stack': frame = stack.draw_stack(frame, t, o.data)          # the count, left behind (stack.py)
+            elif o.kind == 'holdword': frame = stack.draw_title(frame, t, o.data)    # the title word, held to the end
         if self.captions: self.captions.draw(frame, t, mute)
+        for o in active:
+            if o.kind == 'phone': frame = phone.draw(frame, t-o.t0, o.data)   # Control Center over the opening (phone.py)
         for o in active:
             if o.kind != 'accent': continue
             key = (o.t0, o.t1, o.data['kind'])

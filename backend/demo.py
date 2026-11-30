@@ -1,10 +1,14 @@
 """Demo mode (the demo_final branch): the presentation-night hike demo, precomputed so it runs smoothly on stage.
 
 When the Studio gets any footage (only the file names are sent), Cascade skips the multi-gigabyte join and
-the AI search and returns, after a 5-6 second scan, 5 of the 13 clips the finished edit uses (STUDIO_CLIPS; one prompt, no branching). "Go to Editor" joins them from a
+the AI search and returns, after a 5-6 second scan, 5 of the clips the finished edit uses (STUDIO_CLIPS; one prompt, no branching). "Go to Editor" joins them from a
 prebuilt file, and the first AI edit asked for on that joined clip returns, in about 8 seconds, the finished edit that
 Cascade's planner and renderer made. Everything after that (preview, export, YouTube) is the app's normal code.
 Set CASCADE_DEMO=0 to turn it off. Assets: demo/hike/.
+
+The finished edit (demo/hike/edited.mp4) is Cascade's own render of demo/hike/plan.json over the joined clip
+(demo/hike/combined.mp4): the phone opener, the stacked count and every cut come from the renderer. To make it again
+after changing the plan or the renderer:  python -m backend.demo render
 """
 import json
 import os
@@ -207,3 +211,22 @@ def youtube_progress(record):
     if record.get('status') != 'Uploading' or time.time()-record.get('started', 0) < PUBLISH_SECONDS: return False
     record.update(status='Published', video_id=YOUTUBE_URL.rsplit('=', 1)[-1], url=YOUTUBE_URL)
     return True
+
+
+def render_edit(out=None):
+    """Render demo/hike/plan.json over the joined clip with Cascade's renderer (no AI model is called). Returns its report."""
+    from backend.editor.ai_edit.cinema import visual
+    from backend.video_tools import ffmpeg
+    plan = visual.VisualPlan.model_validate_json((ROOT/'plan.json').read_text())
+    report = visual.make(ROOT/'combined.mp4', plan, Path(out or ROOT/'edited.mp4'), ffmpeg=ffmpeg(), ratio=plan.settings.ratio)
+    report.pop('timeline', None)
+    (ROOT/'report.json').write_text(json.dumps(report, indent=1))
+    return report
+
+
+if __name__ == '__main__':
+    import sys
+    if sys.argv[1:] == ['render']:
+        print(json.dumps(render_edit(), indent=1))
+    else:
+        print('usage: python -m backend.demo render')

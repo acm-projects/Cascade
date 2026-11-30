@@ -143,6 +143,15 @@ class VisualPlan(BaseModel):
     big_words: list[tuple[str, float]] = Field(default_factory=list, max_length=12)
     big_words_until: float = 0  # when the last word goes
     big_words_zoom: bool = False  # the last word lands huge and the edit ends zooming into it
+    # 'stack': the count words stack up line by line as the camera pushes toward them and rushes past them, then the
+    # last word (the title) lands big and holds to the end; white, tight and condensed (stack.py)
+    big_words_style: Literal['pop', 'stack'] = 'pop'
+    # the phone opener: the top of iOS Control Center rises over the first shot from behind phone_horizon (a line in
+    # the picture, 0-1 from the top, such as the top of a waterfall), playing the song, then flies off (phone.py)
+    phone_intro: bool = False
+    phone_horizon: float = Field(default=.51, ge=.2, le=.95)
+    phone_title: str = Field(default='', max_length=40)    # the song's name on the player ('' = the Music Library's)
+    phone_artist: str = Field(default='', max_length=60)
     # stretches of the song replaced by another stretch of it (a word to hide), beat for beat: (edit second, song second, seconds)
     music_patches: list[tuple[float, float, float]] = Field(default_factory=list, max_length=8)
     music_tail: float = Field(default=.9, ge=.02, le=3)   # how long the song fades at the very end
@@ -918,10 +927,15 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
         if plan.tear: overlays.append(Overlay(plan.paper_until, plan.paper_until+plan.tear, 'tear'))
     if plan.vintage: overlays.append(Overlay(0, t+1, 'vintage'))
     if plan.blur_out: overlays.append(Overlay(max(0., t-plan.blur_out), t+.01, 'blurout'))
-    for k, (word, at) in enumerate(plan.big_words):   # ONE, TWO, THREE: big, white, one at a time
-        until = plan.big_words[k+1][1] if k+1 < len(plan.big_words) else (plan.big_words_until or at+.5)
-        zoom = plan.big_words_zoom and k == len(plan.big_words)-1
-        overlays.append(Overlay(at, until, 'bigword', {'text': word, 'n': k, 'zoom': zoom}))
+    if plan.big_words_style == 'stack' and len(plan.big_words) >= 2:   # the count stacks up and is left behind; the title holds
+        (title, title_at), count = plan.big_words[-1], plan.big_words[:-1]
+        overlays.append(Overlay(count[0][1], title_at+.06, 'stack', {'words': list(count), 'title_at': title_at}))
+        overlays.append(Overlay(title_at, max(plan.big_words_until, title_at+.5), 'holdword', {'text': title, 'at': title_at}))
+    else:
+        for k, (word, at) in enumerate(plan.big_words):   # ONE, TWO, THREE: big, white, one at a time
+            until = plan.big_words[k+1][1] if k+1 < len(plan.big_words) else (plan.big_words_until or at+.5)
+            zoom = plan.big_words_zoom and k == len(plan.big_words)-1
+            overlays.append(Overlay(at, until, 'bigword', {'text': word, 'n': k, 'zoom': zoom}))
     if plan.paper_end:   # the ending wraps back onto the paper, its words returning
         overlays.append(Overlay(max(0., t-plan.paper_end), t+.01, 'paperout',
                                 {'top': plan.paper_top, 'bottom': plan.paper_bottom, 'top_at': 0., 'bottom_at': 0., 'boil': True}))
@@ -1006,6 +1020,13 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
         overlays += lines
     if plan.bars:   # cinematic letterbox
         overlays.append(Overlay(0, main_end+10, 'bars'))
+    if plan.phone_intro:   # Control Center over the opening, playing the edit's song
+        from .phone import SECONDS as PHONE_SECONDS
+        song = timing[0] if timing else {}
+        cover = next((p for p in (Path(song['file']).with_suffix(x) for x in ('.jpg', '.png', '.webp')) if p.is_file()), None) if song.get('file') else None
+        overlays.append(Overlay(0, min(PHONE_SECONDS, main_end), 'phone', {
+            'title': plan.phone_title or song.get('title', '') or 'Now Playing', 'artist': plan.phone_artist or song.get('artist', ''),
+            'cover': str(cover) if cover else None, 'horizon': plan.phone_horizon}))
     lap('shots')
 
     # --- 2. sound: the score, the clip's own sound, or both

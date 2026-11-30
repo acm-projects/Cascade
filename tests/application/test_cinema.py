@@ -266,6 +266,39 @@ class VisualEdits(unittest.TestCase):
             self.assertEqual((changed.settings.ratio, changed.settings.music), ('1:1', False))
             self.assertEqual(left, ['shorter'])   # a spoken-edit rule on a visual edit goes to the planner instead of crashing
 
+    def test_phone_opener_and_stacked_count_render_in_the_edit(self):
+        """The phone opener and the stacked count are the renderer's own: a plan turns them on, the edit draws them."""
+        from backend.editor.ai_edit.cinema import phone, stack, visual
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, NO_AI):
+            tmp = Path(tmp)
+            subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=c=0x336699:s=320x180:r=30:d=8',
+                            '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', str(tmp/'clip.mp4')], check=True)
+            plan = visual.VisualPlan.model_validate({
+                'shots': [{'start': 0, 'end': 3}, {'start': 3, 'end': 6}], 'exact': True, 'sound': 'score', 'fade_out': True,
+                'settings': {'ratio': '16:9', 'stamp': False, 'captions': False},
+                'phone_intro': True, 'phone_title': 'Sunroof', 'phone_artist': 'Nicky Youre, dazy',
+                'big_words': [['ONE', 3.5], ['TWO', 4.0], ['THREE', 4.5], ['CASCADE', 5.0]], 'big_words_until': 6., 'big_words_style': 'stack'})
+            report = visual.make(tmp/'clip.mp4', plan, tmp/'edited.mp4', faces=False, lines=180)
+            kinds = [o['kind'] for o in report['timeline']['overlays']]
+            self.assertEqual([k for k in kinds if k in ('phone', 'stack', 'holdword', 'bigword')], ['stack', 'holdword', 'phone'])
+            self.assertAlmostEqual(report['seconds'], 6., delta=.05)
+            # the opener frosts and covers the picture above the horizon, and leaves the rest alone
+            look.configure(320, 180)
+            frame = np.full((180, 320, 3), (51, 102, 153), np.uint8)
+            mid = phone.draw(frame, 1.3, {'title': 'Sunroof', 'artist': '', 'cover': None, 'horizon': .6})
+            self.assertGreater(np.abs(mid[:100].astype(int)-frame[:100]).mean(), 3)
+            self.assertLessEqual(np.abs(mid[135:].astype(int)-frame[135:]).max(), 1)   # (a soft shadow may spill just under the horizon)
+            gone = phone.draw(frame, phone.SECONDS, {'title': 'Sunroof', 'artist': '', 'cover': None, 'horizon': .6})
+            self.assertLess(np.abs(gone.astype(int)-frame).mean(), .5)   # flown off by the end
+            # the count words are white; the title holds big in the middle
+            count = stack.draw_stack(frame, 4.6, {'words': [['ONE', 3.5], ['TWO', 4.0], ['THREE', 4.5]], 'title_at': 5.})
+            self.assertGreater((count.min(2) > 240).sum(), 50)
+            title = stack.draw_title(frame, 5.5, {'text': 'CASCADE', 'at': 5.})
+            self.assertGreater((title[60:120].min(2) > 240).sum(), 300)
+            # an older saved edit opens with both off
+            old = visual.VisualPlan.model_validate({'shots': [{'start': 0, 'end': 2}]})
+            self.assertEqual((old.phone_intro, old.big_words_style), (False, 'pop'))
+
 
 def _beat_song(path, bpm=128, seconds=30, drop_beat=16):
     """A test song: a quiet kick, then a loud one from the drop."""
