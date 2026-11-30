@@ -118,7 +118,9 @@
 .hiw-portal { position: absolute; top: 120px; left: 24px; width: min(300px, calc(100vw - 32px)); border: 3px solid var(--hiw-ink-edge); border-radius: 12px; background: var(--hiw-ink); box-shadow: 0 10px 28px #071a2166; overflow: hidden; z-index: 2; }
 .hiw-portal-link:focus-visible { outline: 3px solid #ffd970; outline-offset: -3px; }
 .hiw-portal-link { display: block; color: var(--hiw-text); text-decoration: none; }
-.hiw-portal-preview { position: relative; height: 200px; background: #6dd7e9; overflow: hidden; }
+/* Just the dressed-up Cassie on a plain soft-aqua glow (the pictures are see-through PNGs from
+   scripts/preview-stage-cassie.html?plain=1; the older .jpg ones with the waterfall backdrop are kept beside them) */
+.hiw-portal-preview { position: relative; height: 200px; background: radial-gradient(75% 85% at 50% 62%, #c9f4f8 0%, #8fe1ee 55%, #62cde2 100%); overflow: hidden; }
 .hiw-portal-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
 @media (max-width: 640px) {
   .hiw-top { top: 12px; left: 12px; right: 12px; }

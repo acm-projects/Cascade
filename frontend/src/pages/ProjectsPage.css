@@ -18,14 +18,26 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: calc(92 * var(--u));
-  padding: 0 calc(42 * var(--u)) 0 calc(40 * var(--u));
-  background: linear-gradient(180deg, var(--bar-light), var(--bar-dark));
+  min-height: 68px;
+  margin: calc(18 * var(--u)) calc(24 * var(--u)) calc(6 * var(--u));
+  padding: 10px calc(30 * var(--u)) 10px calc(28 * var(--u));
+  /* The same blue glass bar as the project pages' header (components/TopNav.css): a floating rounded bar with a bright
+     rim, a glossy highlight along the top, a faint shimmer at the corners and a soft shadow.
+     (It used to be a full-width solid block: linear-gradient(180deg, var(--bar-light), var(--bar-dark)) with a thick
+     0 calc(7 * var(--u)) 0 var(--bar-edge) edge underneath.) */
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  border-radius: var(--panel-radius);
+  background:
+    radial-gradient(120% 90% at 0% 100%, rgba(255, 170, 225, 0.1), transparent 55%),
+    radial-gradient(120% 90% at 100% 0%, rgba(110, 225, 255, 0.22), transparent 55%),
+    linear-gradient(170deg, #1f74b0, var(--bar-dark));
   box-shadow:
-    inset 0 2px 0 rgba(255, 255, 255, 0.18),
-    0 calc(7 * var(--u)) 0 var(--bar-edge),
-    0 calc(16 * var(--u)) calc(24 * var(--u)) rgba(10, 60, 50, 0.3);
+    inset 0 2px 1px rgba(255, 255, 255, 0.5),
+    inset 0 -10px 22px rgba(120, 210, 255, 0.22),
+    0 12px 30px rgba(4, 30, 60, 0.3);
   flex-shrink: 0;
+  position: relative;
+  z-index: 2;
 }
 
 .projects-brand {
@@ -301,9 +313,14 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  margin-top: calc(40 * var(--u));
-  padding-bottom: calc(40 * var(--u));
+  margin-top: calc(40 * var(--u) - 26px);
+  padding-top: 26px;
+  padding-bottom: max(56px, calc(40 * var(--u)));
   scrollbar-width: none;   /* still scrolls (wheel, trackpad, keys), just without the bar showing */
+  /* Cards fade out softly at the top and bottom as they scroll, instead of being sliced off in a straight line.
+     The padding above matches the top fade, so nothing looks faded before you scroll. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 56px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 26px, #000 calc(100% - 56px), transparent 100%);
 }
 .projects-content::-webkit-scrollbar { display: none; }
 

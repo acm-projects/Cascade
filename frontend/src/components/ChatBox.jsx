@@ -15,7 +15,7 @@ import Icon from "./ui/Icon";
 //   typing           - show the "…" bubble while the AI is answering
 //   prefill          - text the empty box fills with when it is clicked (the demo's prompt)
 //   peek             - something peeking over the top of the text box (the frog)
-//   avatar           - a picture for the header in place of the leaf (Cassie's face in the AI Editor)
+//   avatar           - a picture for the header in place of the leaf (Cassie herself in the AI Editor)
 function ChatBox({
   title, subtitle, onNewChat, messages, onSend, placeholder = "Type a message...",
   tag, onRemoveTag, quickActions = [], disabled, typing, prefill, peek, avatar,
@@ -38,7 +38,7 @@ function ChatBox({
     <form className="chatbox" onSubmit={handleSubmit}>
       {title && (
         <header className="chatbox-header">
-          {avatar ? <span className="chatbox-avatar">{avatar}</span> : <img src={leafIcon} alt="" className="chatbox-leaf" />}
+          {avatar ? <span className="chatbox-figure">{avatar}</span> : <img src={leafIcon} alt="" className="chatbox-leaf" />}
           <div className="chatbox-heading">
             <h2 className="chatbox-title">{title}</h2>
             {subtitle && <p className="chatbox-subtitle">{subtitle}</p>}

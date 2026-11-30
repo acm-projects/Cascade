@@ -430,6 +430,7 @@ export function createPondScene(canvas, { still = false, labels = [], portal = n
   }
 
   // Put each stage tag next to its pad, on the screen
+  let cardAt = null;   // where the stage card is right now (it glides to where it should be)
   const projected = new THREE.Vector3();
   function placeLabels() {
     const width = canvas.clientWidth;
@@ -453,12 +454,23 @@ export function createPondScene(canvas, { still = false, labels = [], portal = n
       const w = portal.offsetWidth;
       const h = portal.offsetHeight;
       const gap = Math.max(90, width * 0.09);   // the camera keeps Cassie in the middle, so leave room for her
-      const left = width <= 640
-        ? (x > width / 2 ? width - w - 16 : 16)
-        : (x > width / 2 ? x - w - gap : x + gap);   // beside Cassie, not over her
-      portal.style.left = `${Math.max(16, Math.min(width - w - 16, left))}px`;
-      portal.style.top = `${Math.max(width <= 640 ? 88 : 110, Math.min(height - h - 16, y - h - 30))}px`;
-      portal.style.visibility = leap || dive ? "hidden" : "visible";
+      // Always on her left (her stage tag is on the right). It used to pick a side by which half of the screen she
+      // was in, but the camera keeps her right in the middle, so it flipped from one side to the other.
+      const left = width <= 640 ? 16 : x - w - gap;
+      const goal = {
+        left: Math.max(16, Math.min(width - w - 16, left)),
+        top: Math.max(width <= 640 ? 88 : 110, Math.min(height - h - 16, y - h - 30)),
+      };
+      const hidden = leap || dive;
+      // glide to the new spot instead of jumping (and jump straight there while it's hidden mid-hop)
+      if (!cardAt || hidden) cardAt = goal;
+      else {
+        cardAt.left += (goal.left - cardAt.left) * 0.2;
+        cardAt.top += (goal.top - cardAt.top) * 0.2;
+      }
+      portal.style.left = `${cardAt.left.toFixed(1)}px`;
+      portal.style.top = `${cardAt.top.toFixed(1)}px`;
+      portal.style.visibility = hidden ? "hidden" : "visible";
     }
   }
 

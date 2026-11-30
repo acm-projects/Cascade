@@ -593,32 +593,84 @@ function buildVines(root, random) {
   };
 }
 
+// Seagulls circling the island: a rounded body and head, an orange beak, a fanned tail, and wings in two halves
+// (inner and outer, with dark tips) so they bend like real wings. They flap a few times, then glide with the wings
+// held out, and lean into the turn as they circle. +z is the way a bird faces, +x its left wing.
 function buildBirds(root) {
-  const wing = new THREE.BufferGeometry();
-  wing.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -0.1, 0, 0, 0.12, 0.42, 0, -0.04], 3));
-  wing.computeVertexNormals();
-  const palette = ["#f06a4a", "#2d6cdf"];
-  const birds = palette.map((color, index) => {
+  const white = material("#f6f8f7");
+  const grey = material("#a9b8c0", { side: THREE.DoubleSide });
+  const tip = material("#2e3a40", { side: THREE.DoubleSide });
+  const beakColor = material("#f2a23a");
+  const eye = material("#151a1d");
+  // a flat wing piece from an outline in the wing's plane (x out along the wing, z forward), a little thick
+  const plate = (points) => {
+    const shape = new THREE.Shape(points.map(([x, z]) => new THREE.Vector2(x, z)));
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.014, bevelEnabled: false });
+    geometry.rotateX(Math.PI / 2);   // lie flat: the outline's second number becomes +z (forward)
+    return geometry;
+  };
+  const innerWing = plate([[0, 0.07], [0.26, 0.06], [0.28, -0.08], [0, -0.1]]);
+  const outerWing = plate([[0, 0.06], [0.2, 0.02], [0.3, -0.05], [0.22, -0.09], [0, -0.08]]);
+  const wingTip = plate([[0.17, 0.025], [0.3, -0.05], [0.22, -0.09], [0.15, -0.075]]);
+  const tail = plate([[-0.07, 0], [0.07, 0], [0.1, -0.16], [0, -0.13], [-0.1, -0.16]]);
+
+  function seagull() {
     const group = new THREE.Group();
-    const skin = material(color, { side: THREE.DoubleSide });
-    const body = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.42, 5), skin);
-    body.rotation.x = Math.PI / 2;
+    const body = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), white);
+    body.scale.set(0.1, 0.09, 0.24);
     group.add(body);
-    const left = new THREE.Mesh(wing, skin);
-    const right = new THREE.Mesh(wing, skin);
-    right.scale.x = -1;
-    group.add(left, right);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 9, 7), white);
+    head.position.set(0, 0.05, 0.22);
+    group.add(head);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.09, 6), beakColor);
+    beak.rotation.x = Math.PI / 2;
+    beak.position.set(0, 0.04, 0.32);
+    group.add(beak);
+    for (const side of [-1, 1]) {
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.013, 6, 5), eye);
+      dot.position.set(side * 0.05, 0.075, 0.26);
+      group.add(dot);
+    }
+    const tailFan = new THREE.Mesh(tail, white);
+    tailFan.position.set(0, 0.0, -0.2);
+    group.add(tailFan);
+    const wings = [-1, 1].map((side) => {
+      const shoulder = new THREE.Group();   // the whole wing turns here
+      shoulder.position.set(side * 0.07, 0.04, 0.03);
+      shoulder.scale.x = side < 0 ? -1 : 1;  // the right wing is the left one mirrored
+      shoulder.add(new THREE.Mesh(innerWing, grey));
+      const elbow = new THREE.Group();      // the outer half bends here, trailing the flap
+      elbow.position.x = 0.26;
+      elbow.add(new THREE.Mesh(outerWing, grey), new THREE.Mesh(wingTip, tip));
+      shoulder.add(elbow);
+      group.add(shoulder);
+      return { shoulder, elbow, side };
+    });
+    group.scale.setScalar(1.15);
     root.add(group);
-    return { group, left, right, radius: 10.8 + index * 1.2, height: 8.4 + index * 0.8, speed: 0.13 + index * 0.05, phase: index * 2.2 };
-  });
+    return { group, wings };
+  }
+
+  const flock = [
+    { radius: 10.8, height: 8.4, speed: 0.13, phase: 0 },
+    { radius: 12.0, height: 9.2, speed: 0.18, phase: 2.2 },
+    { radius: 11.4, height: 8.8, speed: 0.15, phase: 4.1 },
+  ].map((path) => ({ ...path, ...seagull() }));
+
   return (time) => {
-    for (const bird of birds) {
+    for (const bird of flock) {
       const angle = time * bird.speed + bird.phase;
-      bird.group.position.set(Math.cos(angle) * bird.radius, bird.height + Math.sin(angle * 2.4) * 0.4, Math.sin(angle) * bird.radius);
-      bird.group.rotation.y = -angle;
-      const flap = Math.sin(time * 9 + bird.phase) * 0.65;
-      bird.left.rotation.z = flap;
-      bird.right.rotation.z = -flap;
+      // flap for a while, then glide (gliding is a slow wave between 0 and 1)
+      const flapping = THREE.MathUtils.smoothstep(Math.sin(time * 0.55 + bird.phase * 1.7), -0.2, 0.35);
+      const beat = time * 9.5 + bird.phase;
+      const flap = Math.sin(beat) * 0.7 * flapping + 0.14;               // + a little lift: wings held slightly up
+      const bend = Math.sin(beat - 0.9) * 0.45 * flapping - 0.05;        // the outer half lags behind, like a real wing
+      bird.group.position.set(Math.cos(angle) * bird.radius, bird.height + Math.sin(angle * 2.4) * 0.4 - Math.sin(beat) * 0.04 * flapping, Math.sin(angle) * bird.radius);
+      bird.group.rotation.set(Math.sin(beat) * 0.04 * flapping, -angle, 0.24);   // facing along its path, leaning into the turn
+      for (const wing of bird.wings) {
+        wing.shoulder.rotation.z = wing.side * flap;
+        wing.elbow.rotation.z = bend;
+      }
     }
   };
 }

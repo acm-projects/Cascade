@@ -1,6 +1,5 @@
 import ChatBox from '../../components/ChatBox';
 import Mascot from '../../components/Mascot';
-import Cassie from '../../components/Cassie';
 import { DEMO_EDIT_PROMPT } from '../../demo';
 import './AIEditorChat.css';
 
@@ -40,11 +39,10 @@ export default function AIEditorChat({ messages, onSend, onClear, disabled, typi
     ? 'Working on the edit. You can ask for changes when it finishes…'
     : typing ? 'Starting…' : aiEdit ? 'Ask for a change to this edit…' : 'Type “edit this clip”, or describe the edit you want…';
   return <div className="ai-editor-chat">
-    <ChatBox title="AI Editor" subtitle="OpenAI plans your edit from the footage and speech. The Edited preview shows the rendered result."
-      avatar={<Cassie variant="head" size={40} />}
+    <ChatBox title="Cassie" subtitle="OpenAI plans your edit from the footage and speech. The Edited preview shows the rendered result."
+      avatar={<Mascot variant="full" size={118} director="sit" />}
       messages={messages} onSend={onSend} disabled={disabled} typing={typing}
-      quickActions={suggestions} placeholder={placeholder} prefill={demo && !aiEdit ? DEMO_EDIT_PROMPT : undefined}
-      peek={<><Mascot variant="full" size={118} /><span className="chatbox-peek-bubble">{aiEdit ? 'Want any changes?' : 'Tell me the edit you want!'}</span></>} />
+      quickActions={suggestions} placeholder={placeholder} prefill={demo && !aiEdit ? DEMO_EDIT_PROMPT : undefined} />
     {job && <section className="ai-edit-progress" role="status" aria-live="polite">
       <div className="ai-edit-progress-bar"><i style={{ width: `${Math.round((job.progress || 0) * 100)}%` }} /></div>
       <p>{job.stage}</p>

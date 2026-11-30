@@ -126,7 +126,7 @@ function HowItWorksPage() {
         <Link to={destination} className="hiw-portal-link"
           aria-label={`Open ${previewProject ? pageName : "Projects"}: ${current.title}`}>
           <div className={`hiw-portal-preview hiw-portrait-${current.name.toLowerCase()}`}>
-            <img src={`/images/cassie-stages/${current.name.toLowerCase()}.jpg`}
+            <img src={`/images/cassie-stages/${current.name.toLowerCase()}.png`}
               alt={current.portraitAlt} width={640} height={400} decoding="async" />
           </div>
           <div className="hiw-portal-copy" aria-live="polite">
