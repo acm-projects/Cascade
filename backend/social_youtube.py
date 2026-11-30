@@ -574,6 +574,14 @@ def register(app, integration, selected, export, export_model):
         selected(pid, jid, index, request.state.user_id)
         edit = export_model.model_validate(body.edit)
         key = job_key(pid, jid, index, request.state.user_id)
+        from backend import demo
+        if demo.is_demo_job(jid):   # demo mode: the demo edit's video, already on YouTube, after an upload-length wait
+            connection = read('connection', request.state.user_id) or {}
+            record = demo.youtube_upload(read('publish', key), {'user': request.state.user_id, 'pid': pid, 'jid': jid, 'index': index,
+                                                                'submission_id': str(body.submission_id), 'privacy': body.privacy,
+                                                                'channel': connection.get('channel'), 'title': body.title})
+            write('publish', key, record)
+            return submission_response(record)
         # Return persisted submissions before validating a now-expired original schedule.
         with lock, schedule_lock(key), db() as c:
             c.execute('BEGIN IMMEDIATE')
@@ -600,6 +608,10 @@ def register(app, integration, selected, export, export_model):
         rec = read('publish', key)
         if not rec:
             return {'status': 'Ready'}
+        if rec.get('demo'):
+            from backend import demo
+            if demo.youtube_progress(rec): write('publish', key, rec)
+            return public(rec)
         if rec['status'] in ('Rendering', 'Uploading'):
             if not process_alive(rec.get('worker_pid', os.getpid())):
                 rec.update(status='Failed', error='The publishing worker was interrupted. Check YouTube Studio; duplicate upload retries are blocked.', upload_attempted=rec.get('upload_attempted', rec['status'] == 'Uploading'))

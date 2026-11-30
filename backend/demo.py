@@ -13,6 +13,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent/'demo'/'hike'
+YOUTUBE_URL = 'https://www.youtube.com/watch?v=FsgCO9WybV0'   # the demo edit, published from Cascade
+PUBLISH_SECONDS = 7.0   # Publish to YouTube on the demo edit: the link comes back after this long
 STUDIO_SECONDS = 0.8   # (+ the upload request and the page's next check: about 4 s on screen)
 EDIT_SECONDS = 6.5
 TRENDS_SECONDS = 3.0   # Trends on the demo edit
@@ -197,3 +199,27 @@ def start_trends(pid, jid, index, state, edit_version, root, put, running, ttl):
         put(root, record); running.discard(record['id'])
     threading.Thread(target=finish, daemon=True).start()
     return record
+
+
+def is_demo_job(jid):
+    """An Editor job made from the demo clips."""
+    from backend.core import jobs as job_service
+    if not enabled(): return False
+    try:
+        return is_demo_clip(job_service.load_json(job_service.JOBS_DIR/jid/'owner.json'))
+    except Exception:
+        return False
+
+
+def youtube_upload(previous, record):
+    """Publish to YouTube on the demo edit: an upload that finishes with the already published video (no network
+    needed on stage). A second press keeps the first upload."""
+    if previous and previous.get('demo'): return previous
+    return {**record, 'status': 'Uploading', 'demo': True, 'started': time.time(), 'upload_attempted': True}
+
+
+def youtube_progress(record):
+    """Moves a demo upload on: Published with the video's link once PUBLISH_SECONDS have passed. True if it changed."""
+    if record.get('status') != 'Uploading' or time.time()-record.get('started', 0) < PUBLISH_SECONDS: return False
+    record.update(status='Published', video_id=YOUTUBE_URL.rsplit('=', 1)[-1], url=YOUTUBE_URL)
+    return True

@@ -46,7 +46,7 @@ function YouTubePanel({ projectId, clip, post, state }) {
     if (!working) return;
     const timer = setTimeout(() => {
       api.getYoutubeStatus(projectId, clip.job_id, clip.clip_index).then(setUpload).catch(() => {});
-    }, POLL_MS);
+    }, upload.demo ? 1000 : POLL_MS);   // (the demo upload finishes in 7 s: check every second)
     return () => clearTimeout(timer);
   }, [working, upload, api, projectId, clip.job_id, clip.clip_index]);
 
