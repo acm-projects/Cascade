@@ -902,11 +902,30 @@ class Composer:
         for o in active:
             if o.kind == 'lyric': self._lyric(frame, t, o)
             if o.kind == 'whisper': self._whisper(frame, t, o)
+            if o.kind == 'name':   # a small name caption: bold white name, a faint line over or under it
+                W, H = look.W, look.H
+                f, g = look.TIGHT(int(H*.034), 800), look.SANS(int(H*.019), 450)
+                big = self._sprite(('name', o.data['text'], H), lambda: look.text_sprite(o.data['text'], f, fill=(255, 255, 255), shadow=.45))
+                k = min(1., (t-o.t0)/.08)
+                x, y = o.data['x']*W, o.data['y']*H
+                look.paste(frame, big, x if o.data['center'] else x+f.getlength(o.data['text'])/2, y, alpha=k)
+                if o.data['small']:
+                    small = self._sprite(('namesmall', o.data['small'], H), lambda: look.text_sprite(o.data['small'], g, fill=(215, 215, 215), shadow=.3))
+                    dy = -H*.032 if o.data['above'] else H*.03
+                    look.paste(frame, small, x if o.data['center'] else x+g.getlength(o.data['small'])/2, y+dy, alpha=.72*k)
             if o.kind == 'bigword':   # a count word: big, heavy, white, landing with a small pop
                 W, H = look.W, look.H
                 f = look.TIGHT(int(H*.2), 900)
                 sp = self._sprite(('bigword', o.data['text'], H), lambda: look.text_sprite(o.data['text'], f, fill=(255, 255, 255), shadow=.8, tracking=-int(f.size*.03)))
                 k = _ease(min(1., (t-o.t0)/.18))
+                if o.data.get('zoom'):   # the title: lands big in the middle, then the camera flies into it to the end
+                    if f.getlength(o.data['text']) > W*.86: f = look.TIGHT(int(f.size*W*.86/f.getlength(o.data['text'])), 900)
+                    sp = self._sprite(('bigtitle', o.data['text'], H), lambda: look.text_sprite(o.data['text'], f, fill=(255, 255, 255), shadow=.8, tracking=-int(f.size*.03)))
+                    p = max(0., (t-o.t0-.3)/max(.01, o.t1-o.t0-.3))
+                    look.paste(frame, sp, W/2, H*.5, alpha=k, scale=(1.25-.25*k)*(1+7*p**2.2))
+                    white = min(1., max(0., (p-.45)/.35))   # flying into the letters' white: the screen ends all white
+                    if white: frame[:] = (frame*(1-white)+255*white).astype(np.uint8)
+                    continue
                 side = -1 if o.data.get('n', 0) % 2 == 0 else 1   # each word slides in from the other side, zooming down
                 drift = (t-o.t0)*W*.02*side                         # and keeps drifting a little while it stays
                 look.paste(frame, sp, W/2+side*(1-k)*W*.18+drift, H*.5, alpha=k, scale=1.3-.3*k+.04*(t-o.t0))
@@ -1131,9 +1150,11 @@ def opener_frames(word, footage, duration=OPENER, ffmpeg='ffmpeg'):
         reader.close()
 
 
-def encode(frames_iter, audio, out, ffmpeg='ffmpeg'):
+def encode(frames_iter, audio, out, ffmpeg='ffmpeg', plain_from=None):
+    """`plain_from`: the second the vignette and grain stop (an ending that turns pure white stays pure white)."""
+    until = f":enable='lt(t,{plain_from:.3f})'" if plain_from is not None else ''
     cmd = [ffmpeg, '-nostdin', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{look.W}x{look.H}', '-r', str(FPS), '-i', '-',
-           '-i', str(audio), '-map', '0:v', '-map', '1:a', '-vf', 'vignette=angle=0.45:mode=forward,noise=c0s=4:c0f=t+u',
+           '-i', str(audio), '-map', '0:v', '-map', '1:a', '-vf', f'vignette=angle=0.45:mode=forward{until},noise=c0s=4:c0f=t+u{until}',
            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k',
            '-movflags', '+faststart', '-shortest', str(out)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stderr=subprocess.PIPE)

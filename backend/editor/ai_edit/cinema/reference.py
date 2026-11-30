@@ -149,6 +149,15 @@ def build(request, footage, out, end, reference_start=0., pad=.25, ffmpeg='ffmpe
             shot.panel_ends = [round(x+length+pad-.02, 3) for x in [a]+at]
             z = re.search(r'zoom\s+([\d. ]+)', r['note'], re.I)
             if z: shot.panel_zoom = [float(v) for v in z.group(1).split()][:len(shot.panels)+1]
+        named = re.search(r'name\s+["\u201c]([^"\u201d]+)["\u201d]', r['note'], re.I)
+        if named:   # 'name "LEO WANG" small "@handle" at 0.62 0.55' (add 'above' to put the small line on top, 'centered')
+            shot.name = named.group(1)
+            small = re.search(r'small\s+["\u201c]([^"\u201d]+)["\u201d]', r['note'], re.I)
+            if small: shot.name_small = small.group(1)
+            place = re.search(r'name\b.*?\bat\s+([\d.]+)\s+([\d.]+)', r['note'], re.I)
+            if place: shot.name_x, shot.name_y = float(place.group(1)), float(place.group(2))
+            shot.name_above = bool(re.search(r'\babove\b', r['note'], re.I))
+            shot.name_center = bool(re.search(r'\bcent(?:er|re)d?\b', r['note'], re.I))
         spot = re.search(r'focus at ([\d.]+)\s+([\d.]+)', r['note'], re.I)
         who = None if spot else re.search(r'focus(?:es|ed)? on (?:the )?(.+?)(?: only)?(?:[,.;]|$)', r['note'], re.I)
         if spot:   # "focus at 0.40 0.18": a close-up that brings that point (across, down) to the middle
@@ -233,6 +242,8 @@ def sound_of(request):
     if get(r'clip sound'): out['bed'] = float(get(r'clip sound').group(1))
     if re.search(r'fade(?:s)? (?:out|to black) at the end', text, re.I): out['fade_out'] = True
     if re.search(r'music (?:plays )?(?:full |all the way )?to the (?:very )?end', text, re.I): out['music_tail'] = .08
+    fades = re.search(r'music fades? (?:out )?(?:over )?([\d.]+)', text, re.I)   # 'music fades out over 0.5': to nothing, not a stop
+    if fades: out['music_tail'] = float(fades.group(1))
     downs = re.findall(r'pitch down at ([\d.]+) for ([\d.]+)', text, re.I)
     if downs: out['pitch_downs'] = [(float(a), float(b)) for a, b in downs]
     blur = re.search(r'blur (?:out|to black) at the end ([\d.]+)', text, re.I)
@@ -246,9 +257,10 @@ def words_of(request):
     """Big white words a request times: 'Words: ONE at 0.04, TWO at 0.76, THREE at 1.24 until 1.64'."""
     m = re.search(r'words\s*:\s*(.+)', request or '', re.I)
     if not m: return {}
-    pairs = re.findall(r'([A-Z][A-Z!]+)\s+at\s+([\d.]+)', m.group(1))
+    pairs = re.findall(r'([A-Z][A-Z! ]*[A-Z!])\s+at\s+([\d.]+)', m.group(1))   # 'TEAM CASCADE at 14.16 zoom' works too
     until = re.search(r'until\s+([\d.]+)', m.group(1))
-    return {'big_words': [(w, float(a)) for w, a in pairs], **({'big_words_until': float(until.group(1))} if until else {})}
+    return {'big_words': [(w, float(a)) for w, a in pairs], **({'big_words_until': float(until.group(1))} if until else {}),
+            **({'big_words_zoom': True} if re.search(r'\bzoom', m.group(1), re.I) else {})}
 
 
 def paper_of(request, opener):

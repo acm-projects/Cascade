@@ -85,6 +85,13 @@ class VisualShot(BaseModel):
     fx: Literal['', 'sticker', 'redcut', 'scribble', 'polaroid', 'boomerang', 'colorize', 'pan_left', 'pan_right', 'spin', 'freeze'] = ''
     freeze_at: float = Field(default=.5, ge=0, le=10)   # seconds into the shot where a freeze holds
     rip_in: bool = False   # the last picture tears away along a ragged paper edge as this one lands
+    # a small name caption beside someone ('LEO WANG' with '@handle' under it), or a title ('a vlog by' over 'ROAD TRIP')
+    name: str = Field(default='', max_length=40)
+    name_small: str = Field(default='', max_length=40)
+    name_above: bool = False   # the small line sits over the name, not under it
+    name_x: float = Field(default=.12, ge=0, le=1)   # the caption's left edge (its middle when name_center), across the frame
+    name_y: float = Field(default=.6, ge=0, le=1)
+    name_center: bool = False
 
 
 class VisualPlan(BaseModel):
@@ -135,6 +142,7 @@ class VisualPlan(BaseModel):
     # big white words, one at a time, each from its second until the next (a count: ONE, TWO, THREE)
     big_words: list[tuple[str, float]] = Field(default_factory=list, max_length=12)
     big_words_until: float = 0  # when the last word goes
+    big_words_zoom: bool = False  # the last word lands huge and the edit ends zooming into it
     # stretches of the song replaced by another stretch of it (a word to hide), beat for beat: (edit second, song second, seconds)
     music_patches: list[tuple[float, float, float]] = Field(default_factory=list, max_length=8)
     music_tail: float = Field(default=.9, ge=.02, le=3)   # how long the song fades at the very end
@@ -872,6 +880,8 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
         if v.fx: shots[-1].fx = v.fx
         if v.fx == 'freeze': shots[-1].freeze_at = v.freeze_at
         if v.rip_in and n: overlays.append(Overlay(t, t+min(.28, dur*.8), 'rip'))
+        if v.name: overlays.append(Overlay(t, t+dur, 'name', {'text': v.name, 'small': v.name_small, 'above': v.name_above,
+                                                              'x': v.name_x, 'y': v.name_y, 'center': v.name_center}))
         if v.zoom == 'dive': shots[-1].ease_in = True   # the whole subject first, then the plunge
         if v.silhouette:
             overlays.append(Overlay(t, min(t+dur, t+.55), 'silhouette'))
@@ -910,7 +920,8 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
     if plan.blur_out: overlays.append(Overlay(max(0., t-plan.blur_out), t+.01, 'blurout'))
     for k, (word, at) in enumerate(plan.big_words):   # ONE, TWO, THREE: big, white, one at a time
         until = plan.big_words[k+1][1] if k+1 < len(plan.big_words) else (plan.big_words_until or at+.5)
-        overlays.append(Overlay(at, until, 'bigword', {'text': word, 'n': k}))
+        zoom = plan.big_words_zoom and k == len(plan.big_words)-1
+        overlays.append(Overlay(at, until, 'bigword', {'text': word, 'n': k, 'zoom': zoom}))
     if plan.paper_end:   # the ending wraps back onto the paper, its words returning
         overlays.append(Overlay(max(0., t-plan.paper_end), t+.01, 'paperout',
                                 {'top': plan.paper_top, 'bottom': plan.paper_bottom, 'top_at': 0., 'bottom_at': 0., 'boil': True}))
@@ -1061,6 +1072,13 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
             music[:n] += bed[:n]*plan.bed*float(np.sqrt((music[:n]**2).mean())/(np.sqrt((bed[:n]**2).mean())+1e-9))
         under = (plan.music_under_voice_db if plan.music_under_voice_db is not None
                  else settings.get('mix.montage_music_under_voice_db', -9.))+options.music_db
+    if timing and plan.exact and plan.music_tail >= .3:   # a slow fade at the end takes the clips' own sound down with the song, to nothing
+        def faded(x):
+            end = min(len(x), int(main_end*score.SR)); tail = min(end, int(plan.music_tail*score.SR))
+            x = x.copy(); ramp = np.linspace(1, 0, tail, dtype=np.float32)
+            x[end-tail:end] *= ramp.reshape((-1,)+(1,)*(x.ndim-1)); x[end:] = 0
+            return x
+        voice, fx = faded(voice), faded(fx)
     lufs, peak = score.mix(voice, music, fx, 0, wav, ffmpeg, music_under=under,
                            stamp=score.stamp_audio(stamp.DURATION) if options.stamp else None, stamp_at=main_end)
     lap('sound')
@@ -1082,7 +1100,8 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
         last = composer.last if composer.last is not None else np.zeros((H, W, 3), np.uint8)
         if options.stamp: yield from stamp.frames(last)
     try:
-        render.encode(all_frames(), wav, out, ffmpeg)
+        white = next((o for o in overlays if o.kind == 'bigword' and o.data.get('zoom')), None)   # it ends all white
+        render.encode(all_frames(), wav, out, ffmpeg, plain_from=white.t0+.45*(white.t1-white.t0-.3)+.3 if white else None)
     finally:
         for clip in made: clip.unlink(missing_ok=True)
     wav.unlink(missing_ok=True)

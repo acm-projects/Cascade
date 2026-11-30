@@ -31,9 +31,8 @@ export function isDemoFiles(files) {
 }
 
 // The prompts typed on stage: they fill the box when it is clicked
-export const DEMO_FIND_PROMPT = "Find short clips from our hike that capture our funniest and sweetest moments as friends. Look for candid reactions, playful group moments, and little details that make the day feel nostalgic.";
-export const DEMO_BRANCH_PROMPT = "I love this one! Find more fun moments like it from our hike.";
-export const DEMO_EDIT_PROMPT = "Make a 15-second edit of our hike to the reference's sound. Type POV hike with cascade on crumpled paper while we chant one, two, three, Cascade, tear the paper into CASCADE being written on the rock on the beat, flash each of our faces, then the top of the waterfall, our wave, the four-box collage and our funniest moments, and end on the hug scrunching back into the paper.";
+export const DEMO_FIND_PROMPT = "Find the clips for a 15-second edit of our hike: the waterfall, each of us on our own (Kashmine, Manila, Abhishri, Sai and Mohammad), writing CASCADE on the rock, our fun moments together, and our one, two, three, Cascade.";
+export const DEMO_EDIT_PROMPT = "Make a 15-second edit of our hike, cut on the beat to the music. Open on the waterfall, introduce each of us one by one, show us writing our team name on the rock and our best moments together, and end on our team chant.";
 export const DEMO_SONG = "Alive Again";
 
 // The post copy on Export for the demo edit

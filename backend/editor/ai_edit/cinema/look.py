@@ -146,12 +146,19 @@ def paste(frame, sprite, x, y, alpha=1., scale=1.):
     """Alpha-composite `sprite` into `frame` (H, W, 3 uint8) with its anchor at (x, y)."""
     if alpha <= .003: return
     rgba = sprite.rgba
-    if abs(scale-1) > .004:
-        h, w = rgba.shape[:2]
-        nw, nh = max(1, int(w*scale)), max(1, int(h*scale))
-        rgba = np.asarray(Image.fromarray(rgba).resize((nw, nh), Image.BILINEAR))
     h, w = rgba.shape[:2]
-    x0, y0 = int(round(x-w*sprite.ax)), int(round(y-h*sprite.ay))
+    if abs(scale-1) > .004:
+        nw, nh = max(1, int(w*scale)), max(1, int(h*scale))
+        x0, y0 = x-nw*sprite.ax, y-nh*sprite.ay
+        # only the part that lands in the frame is scaled (a word zoomed 8x stays fast)
+        sx0, sy0 = max(0, int((0-x0)/scale)), max(0, int((0-y0)/scale))
+        sx1, sy1 = min(w, int((frame.shape[1]-x0)/scale)+2), min(h, int((frame.shape[0]-y0)/scale)+2)
+        if sx1 <= sx0 or sy1 <= sy0: return
+        rgba = np.asarray(Image.fromarray(rgba[sy0:sy1, sx0:sx1]).resize((max(1, int((sx1-sx0)*scale)), max(1, int((sy1-sy0)*scale))), Image.BILINEAR))
+        x0, y0 = int(round(x0+sx0*scale)), int(round(y0+sy0*scale))
+    else:
+        x0, y0 = int(round(x-w*sprite.ax)), int(round(y-h*sprite.ay))
+    h, w = rgba.shape[:2]
     fx0, fy0, fx1, fy1 = max(0, x0), max(0, y0), min(frame.shape[1], x0+w), min(frame.shape[0], y0+h)
     if fx1 <= fx0 or fy1 <= fy0: return
     part = rgba[fy0-y0:fy1-y0, fx0-x0:fx1-x0]
