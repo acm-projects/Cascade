@@ -46,7 +46,7 @@ function YouTubePanel({ projectId, clip, post, state }) {
     if (!working) return;
     const timer = setTimeout(() => {
       api.getYoutubeStatus(projectId, clip.job_id, clip.clip_index).then(setUpload).catch(() => {});
-    }, POLL_MS);
+    }, upload.demo ? 1000 : POLL_MS);   // (the demo upload finishes in 7 s: check every second)
     return () => clearTimeout(timer);
   }, [working, upload, api, projectId, clip.job_id, clip.clip_index]);
 
@@ -111,7 +111,6 @@ function YouTubePanel({ projectId, clip, post, state }) {
                 <option value="public">Public</option>
               </select>
             </div>
-            {connection.connected && <p className="export-social-note">as <b>{connection.channel}</b></p>}
           </>}
       {upload && upload.status !== "Ready" && (
         <p className={`export-upload-status${upload.status === "Failed" ? " failed" : ""}`} role="status">

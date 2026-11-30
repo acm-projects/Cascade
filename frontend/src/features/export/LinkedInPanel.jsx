@@ -80,9 +80,6 @@ export default function LinkedInPanel({ projectId, clip, post, state }) {
                 {busy && <Spinner size={14} label="Working" />} {label}
               </Button>
             </div>
-            <p className="export-social-note">
-              {connection.connected ? <>Public post as <b>{connection.profile}</b></> : "Posts publicly on your personal profile."}
-            </p>
           </>}
       {error && <p className="export-upload-status failed" role="alert">{error}</p>}
       {upload && upload.status !== "Ready" && <p className={`export-upload-status${upload.status === "Failed" ? " failed" : ""}`} role="status">

@@ -402,9 +402,10 @@ def joined_upload(pid, sid, request, videos, request_id):
         if session['source_job']:
             raise HTTPException(400, 'This session already has generated clips. Start a new session to upload a different source video.')
     from backend import demo
-    if demo.matches([v.filename for v in videos]):   # demo mode: the hike recordings, already joined and searched
+    if demo.matches([v.filename for v in videos]):   # demo mode: any footage stands for the hike, already joined and searched
         first = Path(videos[0].filename).stem[:80]
-        return UploadFile(demo.stand_in().open('rb'), filename=f'{first} + {len(videos) - 1} more.mp4'), demo.source_parts()
+        name = f'{first} + {len(videos) - 1} more.mp4' if len(videos) > 1 else f'{first}.mp4'
+        return UploadFile(demo.stand_in().open('rb'), filename=name), demo.source_parts()
     folder = Path(tempfile.mkdtemp(prefix='studio-join-'))
     try:
         paths = []
@@ -414,6 +415,8 @@ def joined_upload(pid, sid, request, videos, request_id):
                 shutil.copyfileobj(video.file, destination, 1024 * 1024)
             if path.stat().st_size == 0:
                 raise HTTPException(400, f'“{Path(video.filename).name}” is empty.')
+            if path.stat().st_size == 1:   # the demo's stand-in (demo_final sends only names) without the demo assets here
+                raise HTTPException(400, 'Demo mode needs the demo/hike folder on this computer. Copy it into the project, then try again.')
             paths.append(path)
         joined, parts = join_media(paths, folder, [Path(v.filename).name for v in videos])
         first = Path(videos[0].filename).stem[:80]

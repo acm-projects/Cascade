@@ -18,7 +18,6 @@ const APPS = {
 export default function AppPostPanel({ app, clip, clipNumber, post, state, downloads, flush }) {
   const { name, icon, upload, steps } = APPS[app];
   const [status, setStatus] = useState(null);   // null | "working" | "done" | { error }
-  const vertical = state?.composition?.ratio === "9:16";
 
   async function prepare() {
     if (status === "working") return;
@@ -40,10 +39,6 @@ export default function AppPostPanel({ app, clip, clipNumber, post, state, downl
           {status === "working" ? <><Spinner size={14} label="Rendering" /> Getting it ready…</> : `Post to ${name}`}
         </Button>
       </div>
-      <p className="export-social-note">
-        Downloads your edited video, copies the caption and opens {name}. One-click posting is coming soon.
-        {!vertical && ` ${name} looks best at 9:16: change the aspect ratio in the Editor.`}
-      </p>
       {status?.done && (
         <p className="export-upload-status" role="status">
           Video downloaded{status.copied ? " and caption copied" : ""}. {steps}

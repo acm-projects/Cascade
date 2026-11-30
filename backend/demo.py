@@ -1,6 +1,6 @@
 """Demo mode (the demo_final branch): the presentation-night hike demo, precomputed so it runs smoothly on stage.
 
-When the Studio gets the hike recordings (recognised by their file names), Cascade skips the multi-gigabyte join and
+When the Studio gets any footage (only the file names are sent), Cascade skips the multi-gigabyte join and
 the AI search and returns, in about 4 seconds, all 13 clips the finished edit uses (one prompt, no branching). "Go to Editor" joins them from a
 prebuilt file, and the first AI edit asked for on that joined clip returns, in about 8 seconds, the finished edit that
 Cascade's planner and renderer made. Everything after that (preview, export, YouTube) is the app's normal code.
@@ -13,6 +13,8 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent/'demo'/'hike'
+YOUTUBE_URL = 'https://www.youtube.com/watch?v=FsgCO9WybV0'   # the demo edit, published from Cascade
+PUBLISH_SECONDS = 7.0   # Publish to YouTube on the demo edit: the link comes back after this long
 STUDIO_SECONDS = 0.8   # (+ the upload request and the page's next check: about 4 s on screen)
 EDIT_SECONDS = 6.5
 TRENDS_SECONDS = 3.0   # Trends on the demo edit
@@ -30,32 +32,13 @@ def source_parts():
     return _load('source_parts.json')
 
 
-# every other recording in the hike's source folders (the phone clips, first/second, ...): picking them too is the demo
-EXTRA_NAMES = [
-    "IMG_6227.MOV",
-    "IMG_6228.MOV",
-    "IMG_6229.MOV",
-    "IMG_6230.MOV",
-    "IMG_6231.MOV",
-    "IMG_6232.MOV",
-    "IMG_6233.MOV",
-    "Video_1074791040_DJI_20261125102035_0010_D_MP4_62719618_7000_20261125102034_video_original.MP4",
-    "Video_1074791104_DJI_20261125102240_0011_D_MP4_71868583_8000_20261125102240_video_original.MP4",
-    "Video_1074791296_DJI_20261125102550_0014_D_MP4_1016579242_119000_20261125102550_video_original.mov",
-    "Video_1074791360_DJI_20261125102815_0015_D_MP4_133962978_15000_20261125102814_video_original.MP4",
-    "first.MP4",
-    "second.MOV",
-]
-
-
 def names():
-    return {p['name'] for p in source_parts()} | set(EXTRA_NAMES)
+    return {p['name'] for p in source_parts()}
 
 
 def matches(filenames):
-    """The files picked are the hike recordings (two or more of them, nothing else)."""
-    picked = [Path(f or '').name for f in filenames]
-    return enabled() and len(picked) >= 2 and all(name in names() for name in picked)
+    """Any footage given to the Studio: in demo mode every upload is the hike, whatever the files are."""
+    return enabled() and len(filenames) >= 1
 
 
 def is_demo_upload(owner):
@@ -197,3 +180,27 @@ def start_trends(pid, jid, index, state, edit_version, root, put, running, ttl):
         put(root, record); running.discard(record['id'])
     threading.Thread(target=finish, daemon=True).start()
     return record
+
+
+def is_demo_job(jid):
+    """An Editor job made from the demo clips."""
+    from backend.core import jobs as job_service
+    if not enabled(): return False
+    try:
+        return is_demo_clip(job_service.load_json(job_service.JOBS_DIR/jid/'owner.json'))
+    except Exception:
+        return False
+
+
+def youtube_upload(previous, record):
+    """Publish to YouTube on the demo edit: an upload that finishes with the already published video (no network
+    needed on stage). A second press keeps the first upload."""
+    if previous and previous.get('demo'): return previous
+    return {**record, 'status': 'Uploading', 'demo': True, 'started': time.time(), 'upload_attempted': True}
+
+
+def youtube_progress(record):
+    """Moves a demo upload on: Published with the video's link once PUBLISH_SECONDS have passed. True if it changed."""
+    if record.get('status') != 'Uploading' or time.time()-record.get('started', 0) < PUBLISH_SECONDS: return False
+    record.update(status='Published', video_id=YOUTUBE_URL.rsplit('=', 1)[-1], url=YOUTUBE_URL)
+    return True
