@@ -1,7 +1,7 @@
 """Demo mode (the demo_final branch): the presentation-night hike demo, precomputed so it runs smoothly on stage.
 
 When the Studio gets any footage (only the file names are sent), Cascade skips the multi-gigabyte join and
-the AI search and returns, after a 3-4 second scan, all 13 clips the finished edit uses (one prompt, no branching). "Go to Editor" joins them from a
+the AI search and returns, after a 5-6 second scan, all 13 clips the finished edit uses (one prompt, no branching). "Go to Editor" joins them from a
 prebuilt file, and the first AI edit asked for on that joined clip returns, in about 8 seconds, the finished edit that
 Cascade's planner and renderer made. Everything after that (preview, export, YouTube) is the app's normal code.
 Set CASCADE_DEMO=0 to turn it off. Assets: demo/hike/.
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent/'demo'/'hike'
 YOUTUBE_URL = 'https://www.youtube.com/watch?v=FsgCO9WybV0'   # the demo edit, published from Cascade
 PUBLISH_SECONDS = 7.0   # Publish to YouTube on the demo edit: the link comes back after this long
-STUDIO_SECONDS = 3.0   # the scan on the island runs this long (the page checks every second: the clips show at 3-4 s)
+STUDIO_SECONDS = 5.0   # the scan on the island runs this long (the page checks every second: the clips show at 5-6 s)
 EDIT_SECONDS = 6.5
 TRENDS_SECONDS = 3.0   # Trends on the demo edit
 
