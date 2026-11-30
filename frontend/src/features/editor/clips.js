@@ -9,6 +9,11 @@ export function clipMediaPath(projectId, clip) {
   return `/api/projects/${encodeURIComponent(projectId)}/editor/${encodeURIComponent(clip.job_id)}/${clip.clip_index}/media`;
 }
 
+/** The address of one clip's frames for the timeline: one WebP picture, frames side by side (backend/editor/filmstrip.py) */
+export function clipFilmstripPath(projectId, clip) {
+  return `/api/projects/${encodeURIComponent(projectId)}/editor/${encodeURIComponent(clip.job_id)}/${clip.clip_index}/filmstrip`;
+}
+
 /** Flatten the editor index ({ sessions: [{ clips }] }) into one list, each clip knowing its session.
  *  (Each index entry is one prompt's results, a "wave"; session_name is the AI Studio session it's in.) */
 export function flattenClips(index) {

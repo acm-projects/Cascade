@@ -120,6 +120,24 @@ class EditorTests(unittest.TestCase):
         (core_jobs.JOBS_DIR/other/'clip_1.mp4').unlink()
         self.assertEqual(self.client.get(other_url,headers=self.headers).status_code,404)
 
+    def test_filmstrip_is_one_webp_sprite_made_once(self):
+        from PIL import Image
+        from backend.editor import filmstrip
+        result=self.client.get(self.url+'/filmstrip',headers=self.headers)
+        self.assertEqual(result.status_code,200,result.text[:200] if result.status_code!=200 else '')
+        self.assertEqual(result.headers['content-type'],'image/webp')
+        image=Image.open(io.BytesIO(result.content))
+        self.assertEqual(image.size,(filmstrip.FRAMES*214,filmstrip.HEIGHT))   # 320x180 scaled to 120 tall: 214 wide (even)
+        self.assertGreater(image.convert('RGB').getpixel((image.width-100,60))[2],200)   # the last frame is the clip, not padding
+        with patch.object(filmstrip,'_sprite',side_effect=AssertionError('made again')):
+            self.assertEqual(self.client.get(self.url+'/filmstrip',headers=self.headers).content,result.content)
+        # Replacing the clip makes new frames.
+        source=core_jobs.JOBS_DIR/self.jid/'clip_1.mp4'
+        subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','color=c=red:s=320x180:d=1','-c:v','libx264',str(source)],check=True)
+        red=Image.open(io.BytesIO(self.client.get(self.url+'/filmstrip',headers=self.headers).content)).convert('RGB')
+        self.assertGreater(red.getpixel((100,60))[0],200)
+        self.assertIn(self.client.get(self.url+'/filmstrip',headers={'Authorization':'Bearer another-user'}).status_code,(403,404))
+
     def test_effects_persist_validate_and_change_real_export(self):
         draft=self.get()['draft']
         draft['state']['captions']['enabled']=False

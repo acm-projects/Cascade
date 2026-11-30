@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import useApi from '../../api/useApi';
 import { audioAssetPath } from '../../api/editor';
 import { audioPeaks, thumbnailTimes, waveformPath } from './timelineLayout';
+import { frameType } from './frameFormat';
 
 function mediaEvent(element, name, signal) {
   return new Promise((resolve, reject) => {
@@ -49,7 +50,7 @@ export function Filmstrip({ url, duration, hasVideo = true }) {
             await sought;
           }
           context.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', .7));
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, frameType(), .7));
           if (controller.signal.aborted) return;
           if (!blob) throw new Error('Frame unavailable');
           const image = URL.createObjectURL(blob); urls.push(image);
