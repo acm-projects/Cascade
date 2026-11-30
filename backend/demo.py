@@ -1,7 +1,7 @@
 """Demo mode (the demo_final branch): the presentation-night hike demo, precomputed so it runs smoothly on stage.
 
 When the Studio gets any footage (only the file names are sent), Cascade skips the multi-gigabyte join and
-the AI search and returns, after a 5-6 second scan, all 13 clips the finished edit uses (one prompt, no branching). "Go to Editor" joins them from a
+the AI search and returns, after a 5-6 second scan, 5 of the 13 clips the finished edit uses (STUDIO_CLIPS; one prompt, no branching). "Go to Editor" joins them from a
 prebuilt file, and the first AI edit asked for on that joined clip returns, in about 8 seconds, the finished edit that
 Cascade's planner and renderer made. Everything after that (preview, export, YouTube) is the app's normal code.
 Set CASCADE_DEMO=0 to turn it off. Assets: demo/hike/.
@@ -18,6 +18,9 @@ PUBLISH_SECONDS = 7.0   # Publish to YouTube on the demo edit: the link comes ba
 STUDIO_SECONDS = 5.0   # the scan on the island runs this long (the page checks every second: the clips show at 5-6 s)
 EDIT_SECONDS = 6.5
 TRENDS_SECONDS = 3.0   # Trends on the demo edit
+# The clips the Studio shows, by their place in demo/hike/clips.json: the waterfall, Kashmine's peace sign, writing
+# CASCADE on the rock, all of us on top of the waterfall, and Cascade on three. Go to Editor still gives the whole edit.
+STUDIO_CLIPS = (0, 2, 7, 10, 12)
 
 
 def enabled():
@@ -64,16 +67,16 @@ def _pace(steps, seconds, report):
 
 
 def find_clips(job_id, folder, progress):
-    """Studio: every clip the edit uses, in its order, as if found by the agent. Returns (clips, metadata)."""
+    """Studio: the STUDIO_CLIPS of the edit, in its order, as if found by the agent. Returns (clips, metadata)."""
     root = ROOT
     picked = json.loads((root/'clips.json').read_text())['clips']
-    chosen = range(len(picked))
+    chosen = [i for i in STUDIO_CLIPS if i < len(picked)]
     _pace(['Reading uploaded video...', 'Transcribing the footage with Deepgram...', 'Searching the hike for the moments you asked for...',
-           'Agent: checking the best moments...', 'Ranking the clips...', f'Cutting {len(picked)} clips...'], STUDIO_SECONDS*.85, progress)
+           'Agent: checking the best moments...', 'Ranking the clips...', f'Cutting {len(chosen)} clips...'], STUDIO_SECONDS*.85, progress)
     clips = []
     where = combined_parts()   # (times inside the stand-in source, so the Editor agrees with them)
-    for n, (i, clip) in enumerate(zip(chosen, picked), start=1):
-        clip = {**clip, 'start': where[i]['from'], 'end': where[i]['to'], 'edit_index': i}
+    for n, i in enumerate(chosen, start=1):
+        clip = {**picked[i], 'start': where[i]['from'], 'end': where[i]['to'], 'edit_index': i}
         shutil.copyfile(root/f'clip_{i+1}.mp4', folder/f'clip_{n}.mp4')
         shutil.copyfile(root/f'clip_{i+1}.vtt', folder/f'clip_{n}.vtt')
         clips.append({**clip, 'clip_id': f'{job_id}:{n-1}', 'media_kind': 'video', 'has_video': True, 'storage': 'local',
