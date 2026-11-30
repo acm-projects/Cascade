@@ -29,7 +29,7 @@ import { waterDisc, waterMaterial, waterfallLipGeometry, fallGeometry, instances
 // In the world: +y is up, the flow runs along +x (it steps down that way), clips of a prompt line up along +z.
 
 const SEA = -0.6;          // the sea's surface
-const LOW = 1.8;           // the top of the lowest terrace: the island stands well up out of the sea
+const LOW = 3.4;           // the top of the lowest terrace: a thick, chunky island standing well up out of the sea
 const STEP = 1.2;          // how much each terrace steps down
 const TERRACES = true;     // the land steps down before each pond: the waterfall area sits a level above the clips (false: one flat island)
 const VIEW_HEIGHT = 18;    // world units shown top to bottom at zoom 1
