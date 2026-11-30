@@ -24,7 +24,7 @@ class StudioTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         for context in [patch.object(core_jobs, 'JOBS_DIR', Path(temp.name)),
                         patch.object(auth, 'verify_clerk_token', side_effect=lambda token: token),
-                        patch.dict(os.environ, {'CASCADE_METADATA_STORE': 'local', 'CASCADE_STORAGE': 'local'}),
+                        patch.dict(os.environ, {'CASCADE_METADATA_STORE': 'local', 'CASCADE_STORAGE': 'local', 'CASCADE_DEMO': '0'}),
                         patch.object(clip_routes, 'requirements_error', return_value=None),
                         patch.object(core_jobs.worker, 'submit')]:
             value = context.start()

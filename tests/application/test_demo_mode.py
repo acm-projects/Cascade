@@ -1,4 +1,4 @@
-"""Demo mode (demo_final): the hike recordings are recognised by name, and the database read cache stays correct."""
+"""Demo mode (demo_final): any footage is the hike demo, and the database read cache stays correct."""
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
@@ -10,11 +10,11 @@ from backend.database.metadata_store import MetadataStore
 
 @unittest.skipUnless(demo.enabled(), 'the demo assets (demo/hike) are kept on the demo machine only')
 class DemoTests(unittest.TestCase):
-    def test_the_hike_recordings_are_recognised_and_nothing_else(self):
+    def test_any_footage_is_the_hike_demo(self):
         names = sorted(demo.names())
         self.assertTrue(demo.matches(['/Users/x/' + n for n in names[:3]]))
-        self.assertFalse(demo.matches(names[:1]))   # one file is an ordinary upload
-        self.assertFalse(demo.matches([names[0], 'holiday.mp4']))
+        self.assertTrue(demo.matches(['holiday.mp4']))   # whatever the files are, the demo's 13 clips come back
+        self.assertFalse(demo.matches([]))
         self.assertTrue(demo.is_demo_upload({'source_parts': demo.source_parts()}))
         self.assertFalse(demo.is_demo_upload({'source_parts': [{'name': 'a.mp4'}, {'name': 'b.mp4'}]}))
 

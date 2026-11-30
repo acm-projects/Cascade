@@ -111,7 +111,6 @@ function YouTubePanel({ projectId, clip, post, state }) {
                 <option value="public">Public</option>
               </select>
             </div>
-            {connection.connected && <p className="export-social-note">as <b>{connection.channel}</b></p>}
           </>}
       {upload && upload.status !== "Ready" && (
         <p className={`export-upload-status${upload.status === "Failed" ? " failed" : ""}`} role="status">
