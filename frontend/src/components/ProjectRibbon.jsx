@@ -89,15 +89,14 @@ export default function ProjectRibbon({ projects: newestFirst, onOpen, onUpdate,
           );
         })}
       </div>
-      <div className="ribbon-action">
+      {/* ← Open project →: the arrows sit beside the button; the chosen project's name is only read aloud */}
+      <div className="ribbon-controls">
+        <button type="button" className="ribbon-arrow" aria-label="Previous project" disabled={index === 0} onClick={() => select(index - 1)}>←</button>
         {!isTrashed(selected) && (
           <button className="ribbon-open" type="button" disabled={selectedBusy} onClick={() => onOpen(selected)}>Open project ↗</button>
         )}
-      </div>
-      <div className="ribbon-controls">
-        <button type="button" aria-label="Previous project" disabled={index === 0} onClick={() => select(index - 1)}>←</button>
+        <button type="button" className="ribbon-arrow" aria-label="Next project" disabled={index === projects.length - 1} onClick={() => select(index + 1)}>→</button>
         <span className="ribbon-status" aria-live="polite">{selected.name}</span>
-        <button type="button" aria-label="Next project" disabled={index === projects.length - 1} onClick={() => select(index + 1)}>→</button>
       </div>
     </section>
   );
