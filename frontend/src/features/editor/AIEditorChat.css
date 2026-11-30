@@ -44,10 +44,9 @@
 .ai-storyboard-beats strong { color:#a3261b; }
 .ai-storyboard-actions { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px; }
 
-.ai-edit-progress { display: grid; gap: 6px; padding: 10px 12px; border-radius: 8px; background: rgba(255,255,255,.06); }
-.ai-edit-progress p { margin: 0; }
-.ai-edit-progress small { opacity: .7; }
-.ai-edit-progress-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
-.ai-edit-progress-bar i { display: block; height: 100%; background: #3d4eff; transition: width .4s ease; }
+/* The water and bubbles come from ClipPlayer.css (.clip-loading-screen); two more bubbles here for the wider box */
+.ai-edit-loading { height: 96px; }
+.ai-edit-loading .clip-loading-bubble:nth-child(4) { left: 40%; width: 8px; height: 8px; animation-delay: .8s; animation-duration: 4s; }
+.ai-edit-loading .clip-loading-bubble:nth-child(5) { left: 8%; width: 6px; height: 6px; animation-delay: 2.4s; animation-duration: 5.6s; }
 .ai-edit-current { margin: 0; font-size: 13px; opacity: .85; display: grid; gap: 6px; justify-items: start; }
 

@@ -22,7 +22,7 @@ import { waterDisc, waterMaterial, waterfallLipGeometry, fallGeometry, instances
 // createStudioWorld(canvas, { still, onFrame, insets }) returns
 //   setGraph({ nodes, edges }) - nodes: [{ id, type: "source" | "generation" | "clip", x, z, picked, busy }]
 //                                edges: [{ id, source, target, busy }]   (x / z in world units on the ground)
-//   zoomBy(factor), fit() (also resets the angle), stop()
+//   zoomBy(factor), fit() (also resets the angle), showAll() (the whole island), stop()
 //   onFrame(spots, scale) - every frame: spots = { [id]: { x, y } } in canvas pixels, scale = pixels per world unit
 //   insets() - optional: { top, right, bottom, left } in pixels of the canvas covered by the page's panels
 //              (when the world is the whole page's background); fitting frames the island in the space left
@@ -750,8 +750,8 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
   const withCard = (point) => [point.clone(), point.clone().setY(point.y + 5.8)];
 
   // Frame the island: all of it if it fits at a readable size, else the newest prompt at a readable size.
-  // smooth: glide there over about a second instead of jumping.
-  function fit(smooth = false) {
+  // smooth: glide there over about a second instead of jumping. all: the whole island, however small it gets.
+  function fit(smooth = false, all = false) {
     const before = { pivot: pivot.clone(), x: offset.x, y: offset.y, zoom: camera.zoom };
     pivot.copy(pivotGoal);
     offset.x = 0;
@@ -768,7 +768,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     home = { ...aimAt(whole, wholeZoom), reach: Math.max(whole.spanX, whole.spanY) / 2 };
     let view = home;
     const readZoom = (READ_PPU * VIEW_HEIGHT) / height;
-    if (wholeZoom < readZoom) {
+    if (!all && wholeZoom < readZoom) {
       const near = spots.filter(({ id }) => focus.includes(id)).flatMap(({ point }) => withCard(point));
       const frame = near.length ? framing(near) : whole;
       view = aimAt(frame, THREE.MathUtils.clamp(zoomToFit(frame), readZoom, Math.max(readZoom, 1)));
@@ -819,6 +819,14 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     elevation = START_ELEVATION;
     spin = 0;
     fit(true);
+  }
+
+  // The grid button: back to the starting angle, zoomed out to the whole island
+  function showAll() {
+    azimuth = START_AZIMUTH;
+    elevation = START_ELEVATION;
+    spin = 0;
+    fit(true, true);
   }
 
   function zoomBy(factor) {
@@ -983,6 +991,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     setGraph,
     zoomBy,
     fit: resetView,
+    showAll,
     stop() {
       stopped = true;
       cancelAnimationFrame(frame);

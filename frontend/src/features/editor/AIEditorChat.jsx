@@ -1,6 +1,7 @@
 import ChatBox from '../../components/ChatBox';
 import Mascot from '../../components/Mascot';
 import { DEMO_EDIT_PROMPT } from '../../demo';
+import './ClipPlayer.css';
 import './AIEditorChat.css';
 
 // Three quick starts; anything else, the person just types
@@ -39,14 +40,14 @@ export default function AIEditorChat({ messages, onSend, onClear, disabled, typi
     ? 'Working on the edit. You can ask for changes when it finishes…'
     : typing ? 'Starting…' : aiEdit ? 'Ask for a change to this edit…' : 'Type “edit this clip”, or describe the edit you want…';
   return <div className="ai-editor-chat">
-    <ChatBox title="Cassie" subtitle="OpenAI plans your edit from the footage and speech. The Edited preview shows the rendered result."
+    <ChatBox title="Cassie" subtitle="Your editing buddy. Tell me the vibe, and I'll cut, caption and score your clip."
       avatar={<Mascot variant="full" size={118} director="sit" />}
       messages={messages} onSend={onSend} disabled={disabled} typing={typing}
       quickActions={suggestions} placeholder={placeholder} prefill={demo && !aiEdit ? DEMO_EDIT_PROMPT : undefined} />
-    {job && <section className="ai-edit-progress" role="status" aria-live="polite">
-      <div className="ai-edit-progress-bar"><i style={{ width: `${Math.round((job.progress || 0) * 100)}%` }} /></div>
-      <p>{job.stage}</p>
-      <small>This usually takes a few minutes. It keeps going if you switch clips or reload.</small>
+    {/* While the edit renders: the same patch of water as a loading clip, with bubbles rising */}
+    {job && <section className="clip-loading-screen ai-edit-loading" role="status" aria-live="polite">
+      {[1, 2, 3, 4, 5].map(n => <span key={n} className="clip-loading-bubble" aria-hidden="true" />)}
+      Cassie is editing…
     </section>}
     {aiEdit && !job && <p className="ai-edit-current">
       The Edited preview and Export use AI edit {aiEdit.version}, a finished film. Trim, Captions and the other tabs edit the source timeline.

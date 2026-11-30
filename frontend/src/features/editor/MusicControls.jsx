@@ -14,7 +14,7 @@ function AudioPreview({ path }) {
   return url ? <audio controls preload="metadata" src={url} aria-label="Track audio preview" /> : <><button type="button" className="editor-choice" onClick={load}>Preview audio</button>{error && <p role="alert">{error}</p>}</>;
 }
 
-export default function MusicControls({ projectId, clip, state, duration, change }) {
+export default function MusicControls({ projectId, clip, state, duration, change, demo = false }) {
   const api = useApi();
   const [assets, setAssets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -53,6 +53,12 @@ export default function MusicControls({ projectId, clip, state, duration, change
   }
   return <div className="editor-controls music-controls">
     <label className="editor-control">Upload your music<input type="file" accept="audio/*" aria-label="Upload music" onChange={upload} disabled={uploading} /></label>
+    {/* Demo: the song for the hike edit, already picked */}
+    {demo && <div className="music-picked" aria-label="Chosen song">
+      <img src="/demo-music/sunroof.webp" alt="Sunroof album cover" />
+      <div><small>Chosen song</small><strong>Sunroof</strong><span>Nicky Youre, dazy</span></div>
+      <span className="music-picked-check" aria-hidden="true">✓</span>
+    </div>}
     <p className="editor-control-note">Use audio you have permission to use. Built-in tracks below are actual procedural synth recordings. Dialogue stays audible; ducking follows transcript speech windows.</p>
     {uploading && <p role="status">Uploading and validating audio…</p>}
     {error && <p role="alert">{error} <button className="editor-choice" onClick={reload}>Retry</button></p>}

@@ -221,6 +221,11 @@ def _combine(pid, user, body, refs, parts):
         job_service.save_json(folder/'results.json', {'clips': [clip], 'requested_clip_count': 1})
         from backend.services import project_thumbnails
         project_thumbnails.save(job_id, [clip])
+        try:   # the timeline's frames, ready before the Editor opens the combined clip
+            from .filmstrip import save as save_filmstrip, saved_path
+            save_filmstrip(folder/'clip_1.mp4', saved_path(job_id, 'clip_1.mp4'))
+        except Exception:
+            logging.getLogger(__name__).warning('Could not make the frames for combined clip %s', job_id, exc_info=True)
     except BaseException:
         shutil.rmtree(folder, ignore_errors=True)
         raise

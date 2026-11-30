@@ -38,6 +38,8 @@ function EditorPage() {
   const [combining, setCombining] = useState(false);
   const [picking, setPicking] = useState(false);   // "Which clips do you want to export?" is open
   const autoCombine = useRef(Boolean(location.state?.combine)); // "Combine & edit" in AI Studio
+  // ...and until that combined clip is ready, keep the loader up rather than open the first clip and then jump
+  const [autoCombining, setAutoCombining] = useState(Boolean(location.state?.combine));
   const toast = useToast();
 
   useEffect(() => {
@@ -89,7 +91,7 @@ function EditorPage() {
     autoCombine.current = false;
     navigate(location.pathname, { replace: true, state: null });
     const parts = combinable(clips);
-    if (parts.length >= 2) combine(parts).catch(() => {});
+    if (parts.length >= 2) combine(parts).catch(() => {}).finally(() => setAutoCombining(false));
   }, [clips, combine, navigate, location.pathname]);
   const combineButton = (className, compact) => <CombineClips key={clips?.length} clips={clips} onCombine={combine} busy={combining} className={className} compact={compact} />;
 
@@ -155,6 +157,8 @@ function EditorPage() {
     body = <EmptyState icon="cloud" title="Couldn't open the Editor" text={error.message} />;
   } else if (!clips) {
     body = <div className="editor-loading"><DolphinLoader label="Loading your clips" /></div>;
+  } else if (autoCombining && combinable(clips).length >= 2) {
+    body = <div className="editor-loading"><DolphinLoader label="Combining your clips" /></div>;
   } else if (!hasClips) {
     body = (
       <div className="editor-empty-choices">

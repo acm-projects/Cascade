@@ -317,7 +317,7 @@ function ProjectsPage() {
 
           <div className={`projects-content${layout === "ribbon" ? " is-ribbon" : ""}`} ref={contentRef}>
             <div className="projects-layout-switch" role="group" aria-label="Project layout">
-              <button type="button" aria-pressed={layout === "ribbon"} onClick={() => setLayout("ribbon")}>Current ribbon</button>
+              <button type="button" aria-pressed={layout === "ribbon"} onClick={() => setLayout("ribbon")}>Carousel view</button>
               <button type="button" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}>Grid view</button>
             </div>
             {renderContent()}

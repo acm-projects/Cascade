@@ -11,6 +11,7 @@ import useClipDraft from "./useClipDraft";
 import useAutoFraming from "./useAutoFraming";
 import ClipPlayer from "./ClipPlayer";
 import BrollPanel from "./BrollPanel";
+import DEMO_BROLL from "../../demoBroll.json";
 import Timeline, { EditedTimeline } from "./Timeline";
 import { TrimControls } from "./EditorControls";
 import AspectTab from "./tabs/AspectTab";
@@ -42,16 +43,13 @@ export default function ClipWorkspace({ projectId, clip, sidebar, layout, clipTa
   useEffect(() => { refreshAIStatus(); }, [refreshAIStatus]);
   const [thinking, setThinking] = useState(false);
   const [brollSearch, setBrollSearch] = useState(null);
-  // Demo: the B-roll tab opens already searched for "cascade" (searched in the background when the clip opens)
+  // Demo: the B-roll tab opens already showing the "cascade" results, saved with the app (demoBroll.json and
+  // public/demo-broll/). The same search still runs in the background so the server knows the footage for previews and inserts.
   const demoClip = !!draft?.info?.demo;
   useEffect(() => {
-    if (!demoClip) return undefined;
-    let active = true;
-    api.searchBroll(projectId, clip.job_id, clip.clip_index, "cascade", 1)
-      .then((result) => { if (active) setBrollSearch((current) => current ?? result); })
-      .catch(() => {});
-    return () => { active = false; };
+    if (demoClip) api.searchBroll(projectId, clip.job_id, clip.clip_index, "cascade", 1).catch(() => {});
   }, [demoClip, api, projectId, clip.job_id, clip.clip_index]);
+  const shownBroll = brollSearch ?? (demoClip ? DEMO_BROLL : null);
   const [selectedSegment, setSelectedSegment] = useState(null);
   const selectBroll = useCallback(id => setSelectedSegment(id), []);
   const [focusedCue, setFocusedCue] = useState(null); // caption line clicked on the timeline (for the Captions tab)
@@ -119,7 +117,7 @@ export default function ClipWorkspace({ projectId, clip, sidebar, layout, clipTa
     setThinking(true);
     try {
       const result = await api.sendEditorChat(projectId, clip.job_id, clip.clip_index, { state, chat: history, message, ...research,
-        result_ids: (brollSearch?.results || []).map(a => a.id), selected_segment: selectedBroll });
+        result_ids: (shownBroll?.results || []).map(a => a.id), selected_segment: selectedBroll });
       if (result.ai_job) setAIJob(result.ai_job);
       if (draft.getRevision() !== sentRevision || !sameEdit(latestState.current, sent)) {
         draft.setChat([...history, { role: "user", text: message }, { role: "assistant", text: "NOT APPLIED: The clip changed while I was planning. Your newer manual edits were preserved. Send the request again to plan against the current timeline." }]);
@@ -204,7 +202,7 @@ export default function ClipWorkspace({ projectId, clip, sidebar, layout, clipTa
   </>);
   const activeTab = layout === "split" && !splitTabs.includes(panelTab) ? "Captions" : panelTab;
   const brollPanel = state && <BrollPanel projectId={projectId} clip={clip} state={state} duration={info.duration}
-    player={player} change={change} search={brollSearch} onSearch={setBrollSearch} selectedId={selectedBroll}
+    player={player} change={change} search={shownBroll} onSearch={setBrollSearch} selectedId={selectedBroll}
     onSelect={selectBroll} inline disabled={thinking} />;
   const panelContent = !state ? (
     <div className="editor-loading"><Spinner label="Loading edits" /></div>
@@ -221,7 +219,7 @@ export default function ClipWorkspace({ projectId, clip, sidebar, layout, clipTa
   ) : activeTab === "Reel" ? (
     <ReelControls state={state} change={change} onApply={sendChat} thinking={thinking} />
   ) : activeTab === "Music" ? (
-    <MusicControls projectId={projectId} clip={clip} state={state} duration={info.duration} change={change} />
+    <MusicControls projectId={projectId} clip={clip} state={state} duration={info.duration} change={change} demo={demoClip} />
   ) : (
     <AIEditorChat messages={chatMessages} onSend={sendChat} onClear={clearChat} disabled={thinking || jobRunning} typing={thinking}
       clip={clip} result={editorResult} status={aiStatus} cues={info?.cues} job={jobRunning ? aiJob : null} aiEdit={state.ai_edit} demo={!!info?.demo}

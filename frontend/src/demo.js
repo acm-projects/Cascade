@@ -17,7 +17,7 @@ export const DEMO_POST = {
   hashtags: ["#Hiking", "#TouchGrass", "#NatureBreak", "#ReconnectWithNature", "#OutdoorTime", "#PresentationPrep"],
 };
 
-// Past projects shown on the Projects page (grid and Current ribbon) next to the real ones. They live only in the
+// Past projects shown on the Projects page (grid and carousel view) next to the real ones. They live only in the
 // browser: opening does nothing, and favorite / archive / trash change them here, never on the server.
 const DAY = 24 * 60 * 60;
 const now = Date.now() / 1000;
@@ -28,3 +28,5 @@ export const DEMO_PAST_PROJECTS = [
   { id: "demo-past-5", name: "BTS concert recap", thumbnail_url: "/demo-projects/bts-concert-recap.jpg", created_at: now - 21 * DAY, updated_at: now - 18 * DAY, clip_count: 11 },
   { id: "demo-past-3", name: "Untitled project", thumbnail_url: "/demo-projects/untitled-project.jpg", created_at: now - 30 * DAY, updated_at: now - 25 * DAY, clip_count: 6 },
 ].map((project) => ({ ...project, past: true }));
+// Their order in the Projects carousel, left to right; the newest real project sits after the first two
+export const DEMO_RIBBON_ORDER = ["demo-past-5", "demo-past-2", "demo-past-3", "demo-past-1", "demo-past-4"];

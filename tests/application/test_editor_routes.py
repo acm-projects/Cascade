@@ -44,6 +44,8 @@ class EditorRouteTests(unittest.TestCase):
         additions += [[prefix+'/preview', ['POST']], [prefix+'/preview/{name}', ['GET']]]
         # Saved Projects page card pictures (backend/services/project_thumbnails.py).
         additions.append(['/api/projects/{project_id}/thumbnail/{name}', ['GET']])
+        # The timeline's frames as one saved WebP picture per clip (backend/editor/filmstrip.py).
+        additions.append([prefix+'/filmstrip', ['GET']])
         self.assertEqual(sorted(route_contract(app1.app)), sorted(before + additions))
 
     def test_editor_modules_remain_small(self):

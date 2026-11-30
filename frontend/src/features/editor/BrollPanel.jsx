@@ -23,7 +23,8 @@ function StockResult({ api, projectId, clip, asset, selected, onSelect }) {
   const [loadMedia, setLoadMedia] = useState(false);
   const [playbackError, setPlaybackError] = useState("");
   const video = useRef(null);
-  const thumb = useStockUrl(api, projectId, clip, asset.id, "thumbnail");
+  const stockThumb = useStockUrl(api, projectId, clip, asset.id, "thumbnail", !asset.thumbnail_url);
+  const thumb = asset.thumbnail_url ? { url: asset.thumbnail_url, error: "" } : stockThumb;   // demo results bring their own
   const media = useStockUrl(api, projectId, clip, asset.id, "media", loadMedia);
   return <article className={`broll-result${selected ? " selected" : ""}`}>
     <button type="button" aria-pressed={selected} aria-label={`Select stock by ${asset.creator}, ${asset.duration} seconds`}

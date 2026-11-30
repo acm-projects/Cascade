@@ -51,24 +51,32 @@ def _sprite(source):
     return out.getvalue()
 
 
+def saved_path(jid, name):
+    return jobs_dir()/jid/(Path(name).stem + '.filmstrip.webp')
+
+
+def save(source, saved):
+    """Make the sprite for `source` and keep it at `saved`. Raises when FFmpeg can't read the clip."""
+    picture = _sprite(source)
+    saved.parent.mkdir(parents=True, exist_ok=True)
+    temporary = saved.parent/f'.{saved.name}.{uuid4().hex[:8]}'
+    temporary.write_bytes(picture)
+    temporary.replace(saved)   # two requests at once never hand out a half-written picture
+
+
 def get_filmstrip(pid: str, jid: str, index: int, request: Request):
     """GET /api/projects/{pid}/editor/{jid}/{index}/filmstrip: the clip's frames as one WebP sprite."""
     clip = selected(pid, jid, index, request.state.user_id)
     name = Path(clip.get('clip_url', '')).name
     if clip.get('media_kind') == 'audio' or name.endswith('.mp3') or not name:
         raise HTTPException(422, 'Audio-only clips have no frames.')
-    folder = jobs_dir()/jid
-    saved = folder/(Path(name).stem + '.filmstrip.webp')
-    local = folder/name
+    saved = saved_path(jid, name)
+    local = jobs_dir()/jid/name
     stale = saved.is_file() and local.is_file() and local.stat().st_mtime_ns > saved.stat().st_mtime_ns
     if not saved.is_file() or stale:
         with media(jid, clip) as source:
             try:
-                picture = _sprite(source)
+                save(source, saved)
             except (OSError, ValueError, subprocess.SubprocessError):
                 raise HTTPException(503, 'Could not make the clip frames. Retry.')
-        folder.mkdir(parents=True, exist_ok=True)
-        temporary = folder/f'.{saved.name}.{uuid4().hex[:8]}'
-        temporary.write_bytes(picture)
-        temporary.replace(saved)   # two requests at once never hand out a half-written picture
     return FileResponse(saved, media_type='image/webp', headers={'Cache-Control': 'private, max-age=86400'})

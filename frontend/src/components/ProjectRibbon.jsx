@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import ProjectCard from "./ProjectCard";
 import { isTrashed } from "../utils/projectViews";
+import { DEMO_RIBBON_ORDER } from "../demo";
 import "./ProjectRibbon.css";
 
 // Browsing changes selection; opening remains a separate, deliberate action.
@@ -11,9 +12,17 @@ export default function ProjectRibbon({ projects: newestFirst, onOpen, onUpdate,
   const drag = useRef(null);
   const suppressClick = useRef(false);
   // Give the newest project a neighbor on each side when there are at least three.
-  const middle = Math.floor(newestFirst.length / 2);
-  const projects = newestFirst.slice(1);
+  let middle = Math.floor(newestFirst.length / 2);
+  let projects = newestFirst.slice(1);
   projects.splice(middle, 0, newestFirst[0]);
+  // Demo: the past projects in their set order, with the newest real project after the first two
+  const past = DEMO_RIBBON_ORDER.map((id) => newestFirst.find((project) => project.id === id)).filter(Boolean);
+  if (past.length) {
+    const real = newestFirst.filter((project) => !project.past);
+    projects = [...past.slice(0, 2), ...real.slice(0, 1), ...past.slice(2), ...real.slice(1),
+      ...newestFirst.filter((project) => project.past && !past.includes(project))];
+    middle = real.length ? Math.min(2, past.length) : Math.floor(projects.length / 2);
+  }
   const selectedIndex = projects.findIndex((project) => project.id === selectedId);
   const index = selectedIndex === -1 ? middle : selectedIndex;
   const select = (next) => setSelectedId(projects[Math.max(0, Math.min(projects.length - 1, next))]?.id);
@@ -75,7 +84,7 @@ export default function ProjectRibbon({ projects: newestFirst, onOpen, onUpdate,
           const style = {
             // Space neighboring hues apart so adjacent cards stay easy to distinguish.
             "--ribbon-card-hue": (startingHue + i * 137.5) % 360,
-            transform: `translate(-50%, -50%) translateX(${distance * 94}%) translateY(${-(Math.min(3, depth) ** 2) * 5}px) perspective(1100px) rotateY(${-angle * 11}deg) rotateZ(${angle * 4}deg) scale(${1 - Math.min(3, depth) * .12})`,
+            transform: `translate(-50%, -50%) translateX(${Math.sign(distance) * (Math.min(depth, 1) * 94 + Math.max(0, depth - 1) * 76)}%) translateY(${-(Math.min(3, depth) ** 2) * 5}px) perspective(1100px) rotateY(${-angle * 11}deg) rotateZ(${angle * 4}deg) scale(${1 - Math.min(3, depth) * .12})`,
             opacity: Math.max(0, Math.min(1, (3 - depth) / 1.25)),
             zIndex: Math.round(100 - Math.min(3, depth) * 20),
             pointerEvents: visible ? undefined : "none",
@@ -93,7 +102,7 @@ export default function ProjectRibbon({ projects: newestFirst, onOpen, onUpdate,
       <div className="ribbon-controls">
         <button type="button" className="ribbon-arrow" aria-label="Previous project" disabled={index === 0} onClick={() => select(index - 1)}>←</button>
         {!isTrashed(selected) && (
-          <button className="ribbon-open" type="button" disabled={selectedBusy} onClick={() => onOpen(selected)}>Open project ↗</button>
+          <button className="ribbon-open" type="button" disabled={selectedBusy} onClick={() => onOpen(selected)}>Open project</button>
         )}
         <button type="button" className="ribbon-arrow" aria-label="Next project" disabled={index === projects.length - 1} onClick={() => select(index + 1)}>→</button>
         <span className="ribbon-status" aria-live="polite">{selected.name}</span>

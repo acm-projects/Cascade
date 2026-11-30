@@ -100,4 +100,12 @@
 .music-asset, .music-segment { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--color-wood-dark); border-radius: var(--radius-sm); }
 .music-asset small { font-size: 11px; opacity: .75; }
 .music-asset audio { width: 100%; min-width: 0; }
+/* Demo: the picked song, with its cover */
+.music-picked { display: flex; align-items: center; gap: 14px; padding: 10px; border: 2px solid #7cc46a; border-radius: var(--radius-sm); background: #e9f8e3; }
+.music-picked img { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 8px rgba(16, 54, 74, .25); }
+.music-picked div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.music-picked small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #3f8a33; }
+.music-picked strong { font-size: 17px; }
+.music-picked span { font-size: 13px; opacity: .75; }
+.music-picked .music-picked-check { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #5bb44a; color: #fff; font-weight: 700; opacity: 1; }
 .music-controls input[type=number], .reel-controls input[type=number] { max-width: 100%; padding: 5px 8px; border: 2px solid var(--color-wood-dark); border-radius: var(--radius-sm); background: var(--color-cream-card); color: inherit; }

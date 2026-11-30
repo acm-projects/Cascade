@@ -59,15 +59,18 @@ export default function ExportPicker({ projectId, currentKey, onConfirm, onClose
                 return (
                   <li key={key}>
                     <label className={`export-picker-row${picks.includes(key) ? " is-picked" : ""}`}>
-                      <input type="checkbox" checked={picks.includes(key)} onChange={() => toggle(key)} />
-                      <span className="export-picker-name">
-                        <b>Clip {i + 1}</b> {clip.title && <span title={clip.title}>{clip.title}</span>}
+                      <span className="export-picker-head">
+                        <input type="checkbox" checked={picks.includes(key)} onChange={() => toggle(key)} />
+                        <b>Clip {i + 1}</b>
+                        <span className="export-picker-time">{formatTime(clipSeconds(clip))}</span>
                       </span>
-                      {key === currentKey && <span className="export-picker-tag is-current">On screen</span>}
-                      {clip.edited
-                        ? <span className="export-picker-tag is-edited"><Icon name="check" /> Edited</span>
-                        : <span className="export-picker-tag">Not edited</span>}
-                      <span className="export-picker-time">{formatTime(clipSeconds(clip))}</span>
+                      <span className="export-picker-name" title={clip.title}>{clip.title || "Untitled clip"}</span>
+                      <span className="export-picker-tags">
+                        {key === currentKey && <span className="export-picker-tag is-current">On screen</span>}
+                        {clip.edited
+                          ? <span className="export-picker-tag is-edited"><Icon name="check" /> Edited</span>
+                          : <span className="export-picker-tag">Not edited</span>}
+                      </span>
                     </label>
                   </li>
                 );
