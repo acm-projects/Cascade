@@ -18,6 +18,7 @@ import Modal from "../components/ui/Modal";
 import Spinner from "../components/ui/Spinner";
 import { useToast } from "../components/ui/ToastContext";
 import CassieSwimmer from "../components/CassieSwimmer";
+import { DEMO_PAST_PROJECTS } from "../demo";
 
 // icon: simple line drawings (24 x 24, drawn in the text color), the same style as the landing page icons
 const views = [
@@ -48,7 +49,8 @@ function ProjectsPage() {
   const [layout, setLayout] = useState("ribbon");
 
   // What we got from the backend
-  const [projects, setProjects] = useState([]);
+  const [realProjects, setProjects] = useState([]);
+  const [pastProjects, setPastProjects] = useState(DEMO_PAST_PROJECTS);   // demo: older projects, kept in the browser
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -103,6 +105,8 @@ function ProjectsPage() {
     loadProjects();
   }
 
+  const edited = (p) => p.updated_at ?? p.created_at ?? 0;
+  const projects = [...realProjects, ...pastProjects].sort((a, b) => edited(b) - edited(a));   // newest first
   const view = views.find((v) => v.id === searchParams.get("view")) ?? views[0];
   const query = search.trim().toLowerCase();
   const trashedProjects = projects.filter(isTrashed);
@@ -137,11 +141,19 @@ function ProjectsPage() {
   }
 
   function handleOpen(project) {
+    if (project.past) return;   // a demo past project has nothing behind it
     openProject(project);
     leafNavigate(`/projects/${project.id}/studio`, { ready: import("./StudioPage") });
   }
 
   async function handleUpdate(project, changes) {
+    if (project.past) {   // demo past projects change only here
+      const trashedAt = changes.trashed === true ? { trashed_at: Date.now() / 1000 } : {};
+      setPastProjects((list) => list.map((p) => p.id === project.id ? { ...p, ...changes, ...trashedAt } : p));
+      if (changes.trashed === true) toast.show(`Moved "${project.name}" to trash`);
+      if (changes.trashed === false) toast.show(`Restored "${project.name}"`);
+      return;
+    }
     setUpdating((ids) => new Set(ids).add(project.id));
     // Discard any older list response so it cannot overwrite this mutation.
     ++loadCount.current;
@@ -160,7 +172,8 @@ function ProjectsPage() {
   async function confirmEmptyTrash() {
     setDeleting(true);
     // Use the existing owner-checked delete endpoint; retain projects that fail.
-    const { removed, failures } = await deleteTrashedProjects(trashedProjects, api.deleteProject);
+    setPastProjects((list) => list.filter((p) => !isTrashed(p)));
+    const { removed, failures } = await deleteTrashedProjects(trashedProjects.filter((p) => !p.past), api.deleteProject);
     setProjects((list) => list.filter((p) => !removed.has(p.id)));
     if (removed.size) toast.show(`Permanently deleted ${removed.size} project${removed.size === 1 ? "" : "s"}`);
     if (failures.length) toast.show(`Some projects could not be deleted. ${failures.join(" ")}`, "error");

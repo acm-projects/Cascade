@@ -16,3 +16,13 @@ export const DEMO_POST = {
   caption: "Taking a break from presentation prep with Cascade. We\u2019re not sure where we are, but we\u2019re out here touching grass and reconnecting with nature. \ud83c\udf3f",
   hashtags: ["#Hiking", "#TouchGrass", "#NatureBreak", "#ReconnectWithNature", "#OutdoorTime", "#PresentationPrep"],
 };
+
+// Past projects shown on the Projects page (grid and Current ribbon) next to the real ones. They live only in the
+// browser: opening does nothing, and favorite / archive / trash change them here, never on the server.
+const DAY = 24 * 60 * 60;
+const now = Date.now() / 1000;
+export const DEMO_PAST_PROJECTS = [
+  { id: "demo-past-1", name: "Got caught playing this", thumbnail_url: "/demo-projects/got-caught-playing-this.jpg", created_at: now - 9 * DAY, updated_at: now - 2 * DAY, clip_count: 9 },
+  { id: "demo-past-2", name: "Suiiiiii", thumbnail_url: "/demo-projects/suiiiiii.jpg", created_at: now - 16 * DAY, updated_at: now - 11 * DAY, clip_count: 14 },
+  { id: "demo-past-3", name: "Untitled project", thumbnail_url: "/demo-projects/untitled-project.jpg", created_at: now - 30 * DAY, updated_at: now - 25 * DAY, clip_count: 6 },
+].map((project) => ({ ...project, past: true }));
