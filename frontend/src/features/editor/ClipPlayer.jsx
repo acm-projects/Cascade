@@ -10,7 +10,7 @@ import { ratioOf } from "./aspectRatios";
 import useFramingPlan, { framingAt } from "./useFramingPlan";
 import Icon from "../../components/ui/Icon";
 
-// Live preview of one clip with its edits: plays only the trimmed part (looping), in the chosen
+// Live preview of one clip with its edits: plays only the trimmed part (once, or looping with Loop on), in the chosen
 // aspect-ratio frame, with the captions drawn on top. The real render happens on Export.
 //   clip  - { job_id, clip_index } ; info - { duration, width, height, cues } ; state - the draft
 //   controlRef - optional useRef() from the page: gets { seek(t), getTime(), isReady() } so the timeline
@@ -78,7 +78,7 @@ function ClipPlayer({ projectId, clip, info, state, controlRef, framing, onSourc
   const [time, setTime] = useState(state.start);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [loop, setLoop] = useState(true);
+  const [loop, setLoop] = useState(false);   // plays once, then stops; the Loop button repeats it
   const drag = useRef(null);        // the Fill-mode drag in progress
   const justDragged = useRef(false); // so letting go after a drag doesn't also play/pause
   const [stage, setStage] = useState({ width: 0, height: 0 });
@@ -147,7 +147,10 @@ function ClipPlayer({ projectId, clip, info, state, controlRef, framing, onSourc
     const video = videoRef.current;
     if (showEdited) { setTime(clock.source(video.currentTime)); return; }
     if (view === "original") { setTime(video.currentTime); return; }
-    if (video.currentTime >= state.end || video.currentTime < state.start - 0.05) video.currentTime = state.start;
+    if (video.currentTime >= state.end) {   // the end of the trim: back to the start, and stop unless Loop is on
+      video.currentTime = state.start;
+      if (!loop) video.pause();
+    } else if (video.currentTime < state.start - 0.05) video.currentTime = state.start;
     setTime(video.currentTime);
   }
 
