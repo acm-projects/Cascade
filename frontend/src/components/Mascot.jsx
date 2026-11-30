@@ -5,9 +5,11 @@ import "./Mascot.css";
 //   variant="full" - the whole frog, idling with breathing and blinks
 //   variant="head" - a still picture of just its head (for small badges, like next to "AI Assistant")
 //   size           - width in pixels
+//   plain          - just Cassie, without her camera
+//   director       - Cassie the film director, "sit" (in her director's chair) or "stand" (next to it): the AI Editor chat's header
 // The 3D code downloads on its own, after the page shows. It's decoration, so screen readers skip it.
 // If the device can't draw 3D, the space just stays empty.
-function Mascot({ variant = "full", size = 96, className = "" }) {
+function Mascot({ variant = "full", size = 96, className = "", plain = false, director = null }) {
   const holderRef = useRef(null);
   const [headPicture, setHeadPicture] = useState(null);
   const height = variant === "head" ? size : Math.round(size * 0.8);
@@ -30,7 +32,7 @@ function Mascot({ variant = "full", size = 96, className = "" }) {
         const canvas = document.createElement("canvas");
         canvas.className = "mascot-canvas";
         holder?.append(canvas);
-        stop = createMascotScene(canvas, { still });
+        stop = createMascotScene(canvas, { still, plain, director });
       } catch {
         holder?.replaceChildren();
       }
@@ -40,7 +42,7 @@ function Mascot({ variant = "full", size = 96, className = "" }) {
       stop?.();
       holder?.replaceChildren();
     };
-  }, [variant, size]);
+  }, [variant, size, plain, director]);
 
   return (
     <span className={`mascot mascot-${variant} ${className}`} style={{ width: size, height }} aria-hidden="true">

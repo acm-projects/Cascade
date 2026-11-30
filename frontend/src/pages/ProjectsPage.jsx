@@ -70,7 +70,8 @@ function ProjectsPage() {
     function lineUp() {
       const grid = content.querySelector(".projects-grid");
       const gridPadding = grid ? parseFloat(getComputedStyle(grid).paddingTop) : 0;
-      const top = content.getBoundingClientRect().top - body.getBoundingClientRect().top + gridPadding;
+      const contentPadding = parseFloat(getComputedStyle(content).paddingTop) || 0;   // room for the soft fade at the top
+      const top = content.getBoundingClientRect().top - body.getBoundingClientRect().top + contentPadding + gridPadding;
       body.style.setProperty("--cards-top", `${top}px`);
     }
     lineUp();

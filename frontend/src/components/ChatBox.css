@@ -21,6 +21,13 @@
 }
 
 /* Cassie's face in a round frame, the same as next to the Studio Island chat (ChatPanel.css) */
+.chatbox-figure {
+  /* Cassie herself (no circle) in the AI Editor chat's header; the title sits a little further right */
+  flex: none;
+  display: grid;
+  place-items: end center;
+  margin: calc(-10 * var(--u)) calc(10 * var(--u)) calc(-6 * var(--u)) calc(4 * var(--u));
+}
 .chatbox-avatar {
   flex: none;
   display: grid;

@@ -1,15 +1,18 @@
 <!doctype html>
 <!-- Development-only portrait renderer. Open /scripts/preview-stage-cassie.html?stage=upload.
-     Rendered portraits are used in How it works; GLBs stay available as editable 3D assets. -->
+     Rendered portraits are used in How it works; GLBs stay available as editable 3D assets.
+     Add &plain=1 for just the dressed-up frog and her soft shadow on a see-through background (no waterfall, banks,
+     pond or lily pad): these are the public/images/cassie-stages/*.png pictures How it works uses now. -->
 <html><head><meta charset="utf-8"><style>body{margin:0;background:#fff}canvas{display:block;width:640px;height:400px}</style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head><body><script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
 const backgrounds={upload:'#6dd7e9',find:'#6dd7e9',edit:'#6dd7e9',post:'#6dd7e9'};
 const stage=new URLSearchParams(location.search).get('stage') || 'upload';
+const plain=new URLSearchParams(location.search).has('plain');
 if (!Object.hasOwn(backgrounds,stage)) throw new Error('Unknown Cassie stage');
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(640,400);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(backgrounds[stage]);scene.add(new THREE.HemisphereLight('#fffdf3','#70808e',1.65));
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,alpha:plain});if(plain)renderer.setClearColor(0x000000,0);renderer.setSize(640,400);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(renderer.domElement);
+const scene=new THREE.Scene();if(!plain)scene.background=new THREE.Color(backgrounds[stage]);scene.add(new THREE.HemisphereLight('#fffdf3','#70808e',1.65));
 const sun=new THREE.DirectionalLight('#fff6e6',2.3);sun.position.set(-3,5,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-2;sun.shadow.camera.right=2;sun.shadow.camera.top=2;sun.shadow.camera.bottom=-2;sun.shadow.bias=-.001;scene.add(sun);
 const fill=new THREE.DirectionalLight('#bbeafa',.65);fill.position.set(3,2,-2);scene.add(fill);
 const gltf=await new GLTFLoader().loadAsync(`/models/cassie_${stage}.glb`);
@@ -26,7 +29,7 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(10,10),new THREE.ShadowMateri
 const portraitTarget = new THREE.Vector3(.10,.61,0);
 camera.position.copy(portraitTarget).add(new THREE.Vector3(.10,.34,1).normalize().multiplyScalar(3.55));
 camera.lookAt(portraitTarget);
-const world = new THREE.Group();scene.add(world);
+const world = new THREE.Group();if(!plain)scene.add(world);
 const material = color => new THREE.MeshStandardMaterial({color,roughness:.9,flatShading:true});
 const rockMat=material('#385550'),rockDark=material('#263e3d'),grassMat=material('#53b83b'),mossMat=material('#83d64a');
 const waterMat=new THREE.MeshStandardMaterial({color:'#28b9cf',roughness:.35,metalness:.05});

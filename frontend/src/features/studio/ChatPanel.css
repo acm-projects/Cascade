@@ -165,3 +165,6 @@
   color: #fff;
   box-shadow: 0 2px 0 #1f6b35;
 }
+
+/* Detective Cassie herself (no circle) in the header */
+.chat-panel-figure { flex: none; display: grid; place-items: end center; margin: -10px 6px -6px 0; }

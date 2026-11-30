@@ -20,14 +20,25 @@ const FULL_VIEW = CASSIE_KIT === "camera"
   ? { from: [0.56, 1.35, 3.05], at: [0.32, 0.45, 0] }
   : { from: [0.35, 1.4, 3.0], at: [0, 0.4, 0] };
 
-// Download the model once; every view makes its own copy of it
-let modelPromise = null;
-function loadModel() {
-  modelPromise ??= new GLTFLoader().loadAsync(MODEL_URL).catch((error) => {
-    modelPromise = null;   // let a later try download it again
-    throw error;
-  });
-  return modelPromise;
+// plain: just Cassie herself, no camera - the smooth Blender one from the pond (blender/pond_cassie.py), with her
+// dive gear hidden. Used in the AI Editor chat's header.
+const PLAIN_URL = "/models/frog_pond_diver.glb";
+const PLAIN_VIEW = { from: [0.35, 1.4, 3.0], at: [0, 0.45, 0] };
+// director: Cassie as a film director (beret, clapperboard, director's chair), built in Blender by
+// blender/director_cassie.py. "sit" is in the AI Editor chat's header; "stand" (next to the chair) is the other choice.
+const DIRECTOR_URLS = { sit: "/models/cassie_director_sit.glb", stand: "/models/cassie_director_stand.glb",
+  detective: "/models/cassie_detective.glb" };   // detective: blender/detective_cassie.py, in the AI Studio chat
+
+// Download each model once; every view makes its own copy of it
+const modelPromises = new Map();
+function loadModel(url = MODEL_URL) {
+  if (!modelPromises.has(url)) {
+    modelPromises.set(url, new GLTFLoader().loadAsync(url).catch((error) => {
+      modelPromises.delete(url);   // let a later try download it again
+      throw error;
+    }));
+  }
+  return modelPromises.get(url);
 }
 
 function setUp(canvas, width, height) {
@@ -58,20 +69,31 @@ function setUp(canvas, width, height) {
 }
 
 // Put a copy of the Blender frog in the scene, with its idle loop playing
-function addMascot(scene, gltf) {
+// Point the camera at a model from the front and a little above, far enough back that all of it fits
+function frameAll(camera, object) {
+  const box = new THREE.Box3().setFromObject(object);
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = box.getSize(new THREE.Vector3()).length() / 2;
+  const fit = radius / Math.sin(THREE.MathUtils.degToRad(Math.min(camera.fov, camera.fov * camera.aspect) / 2));
+  camera.position.copy(center).add(new THREE.Vector3(0.12, 0.38, 1).normalize().multiplyScalar(fit * 0.8));
+  camera.lookAt(center);
+}
+
+function addMascot(scene, gltf, turn = 0.45) {
   const frog = gltf.scene.clone(true);
   frog.traverse((object) => {
     if (object.isMesh) {
       object.castShadow = true;
       object.receiveShadow = true;
     }
+    if (object.userData.divingGear) object.visible = false;   // the pond Cassie's dive gear stays off here
   });
-  frog.rotation.y = 0.45;   // turned a little toward the side, so it reads as 3D
+  frog.rotation.y = turn;   // turned a little toward the side, so it reads as 3D
   scene.add(frog);
   const mixer = new THREE.AnimationMixer(frog);
   const clip = (name) => gltf.animations.find((item) => item.name === name);
   mixer.clipAction(clip("Idle")).play();
-  return { mixer };
+  return { mixer, frog };
 }
 
 function freeAll(scene, renderer) {
@@ -85,14 +107,16 @@ function freeAll(scene, renderer) {
   renderer.forceContextLoss();
 }
 
-export function createMascotScene(canvas, { still = false } = {}) {
+export function createMascotScene(canvas, { still = false, plain = false, director = null } = {}) {
+  const view = plain ? PLAIN_VIEW : FULL_VIEW;
+  const url = director ? DIRECTOR_URLS[director] ?? DIRECTOR_URLS.sit : plain ? PLAIN_URL : MODEL_URL;
   const width = canvas.clientWidth || 160;
   const height = canvas.clientHeight || 130;
   const { renderer, scene } = setUp(canvas, width, height);
   // From the front, a little above
   const camera = new THREE.PerspectiveCamera(28, width / height, 0.1, 50);
-  camera.position.set(...FULL_VIEW.from);
-  camera.lookAt(...FULL_VIEW.at);
+  camera.position.set(...view.from);
+  camera.lookAt(...view.at);
 
   let stopped = false;
   let mixer = null;
@@ -104,9 +128,11 @@ export function createMascotScene(canvas, { still = false } = {}) {
     renderer.render(scene, camera);
     timer = setTimeout(() => { frame = requestAnimationFrame(loop); }, 1000 / 30 - 4);
   }
-  loadModel().then((gltf) => {
+  loadModel(url).then((gltf) => {
     if (stopped) return;
-    ({ mixer } = addMascot(scene, gltf));
+    let frog;
+    ({ mixer, frog } = addMascot(scene, gltf, director ? 0.3 : 0.45));
+    if (director) frameAll(camera, frog);   // the chair makes her bigger than the other models, so fit the view to her
     if (still) {
       mixer.update(0);
       renderer.render(scene, camera);

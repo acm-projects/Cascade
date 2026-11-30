@@ -18,10 +18,16 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: clamp(28px, 4.5vh, 48px);
+  gap: 0;   /* spacing is set per line below, so the title and its two lines read as one group */
   width: min(40vw, 680px);
   margin-left: 6vw;
 }
+
+/* Tight spacing: title, then the slogan right under it, the sub-line close below, then a little more room before the
+   buttons (it used to be one big 28-48px gap between every line) */
+.landing-copy > .landing-title { margin-bottom: clamp(10px, 1.6vh, 18px); }
+.landing-copy > .landing-headline { margin-bottom: clamp(6px, 0.9vh, 10px); }
+.landing-copy > .landing-buttons { margin-top: clamp(24px, 3.6vh, 38px); }
 
 /* "CASCADE": chunky letters, with stacked shadows for the 3D edge */
 .landing-title {
