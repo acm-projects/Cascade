@@ -1,7 +1,6 @@
 import ChatBox from '../../components/ChatBox';
 import Mascot from '../../components/Mascot';
 import { DEMO_EDIT_PROMPT } from '../../demo';
-import './ClipPlayer.css';
 import './AIEditorChat.css';
 
 // Three quick starts; anything else, the person just types
@@ -44,10 +43,15 @@ export default function AIEditorChat({ messages, onSend, onClear, disabled, typi
       avatar={<Mascot variant="full" size={118} director="sit" />}
       messages={messages} onSend={onSend} disabled={disabled} typing={typing}
       quickActions={suggestions} placeholder={placeholder} prefill={demo && !aiEdit ? DEMO_EDIT_PROMPT : undefined} />
-    {/* While the edit renders: the same patch of water as a loading clip, with bubbles rising */}
-    {job && <section className="clip-loading-screen ai-edit-loading" role="status" aria-live="polite">
-      {[1, 2, 3, 4, 5].map(n => <span key={n} className="clip-loading-bubble" aria-hidden="true" />)}
-      Cassie is editing…
+    {/* While the edit renders: a small glass tube filling with water, bubbles rising in it */}
+    {job && <section className="ai-edit-loading" role="progressbar" aria-label="Cassie is editing"
+      aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((job.progress || 0) * 100)}>
+      <div className="ai-edit-bar">
+        <i style={{ width: `${Math.max(6, Math.round((job.progress || 0) * 100))}%` }}>
+          {[1, 2, 3, 4].map(n => <span key={n} aria-hidden="true" />)}
+        </i>
+      </div>
+      <small>Cassie is editing…</small>
     </section>}
     {aiEdit && !job && <p className="ai-edit-current">
       The Edited preview and Export use AI edit {aiEdit.version}, a finished film. Trim, Captions and the other tabs edit the source timeline.
