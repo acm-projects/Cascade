@@ -1,7 +1,7 @@
 """Demo mode (the demo_final branch): the presentation-night hike demo, precomputed so it runs smoothly on stage.
 
 When the Studio gets the hike recordings (recognised by their file names), Cascade skips the multi-gigabyte join and
-the AI search and returns, in about 4 seconds, the 11 clips the finished edit uses. "Go to Editor" joins them from a
+the AI search and returns, in about 4 seconds, all 13 clips the finished edit uses (one prompt, no branching). "Go to Editor" joins them from a
 prebuilt file, and the first AI edit asked for on that joined clip returns, in about 8 seconds, the finished edit that
 Cascade's planner and renderer made. Everything after that (preview, export, YouTube) is the app's normal code.
 Set CASCADE_DEMO=0 to turn it off. Assets: demo/hike/.
@@ -13,9 +13,6 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent/'demo'/'hike'
-# the first prompt shows 5 of the edit's 11 clips; "find more like it" (a branch) shows the other 6
-FIRST = list(range(13))           # the opener, CASCADE, the faces, the waterfall, the waving, the collage's people, the race, the jump
-BRANCH = list(range(13, 28))      # the funny moments, the bench and the hug
 STUDIO_SECONDS = 0.8   # (+ the upload request and the page's next check: about 4 s on screen)
 EDIT_SECONDS = 6.5
 TRENDS_SECONDS = 3.0   # Trends on the demo edit
@@ -83,16 +80,12 @@ def _pace(steps, seconds, report):
         time.sleep(seconds/len(steps))
 
 
-def find_clips(job_id, folder, progress, branch=False):
-    """Studio: the clips the edit uses, as if found by the agent (branch=True: the "more like these" moments a branch
-    finds, from demo/hike/branch). Returns (clips, metadata)."""
+def find_clips(job_id, folder, progress):
+    """Studio: every clip the edit uses, in its order, as if found by the agent. Returns (clips, metadata)."""
     root = ROOT
-    every = json.loads((root/'clips.json').read_text())['clips']
-    chosen = BRANCH if branch else FIRST   # (which of the edit's clips each round shows: 5, then the other 6)
-    picked = [every[i] for i in chosen]
-    _pace(['Reading the clips you picked...', 'Searching the hike for more moments like them...', 'Agent: checking the best matches...',
-           f'Cutting {len(picked)} clips...'] if branch else
-          ['Reading uploaded video...', 'Transcribing the footage with Deepgram...', 'Searching the hike for the moments you asked for...',
+    picked = json.loads((root/'clips.json').read_text())['clips']
+    chosen = range(len(picked))
+    _pace(['Reading uploaded video...', 'Transcribing the footage with Deepgram...', 'Searching the hike for the moments you asked for...',
            'Agent: checking the best moments...', 'Ranking the clips...', f'Cutting {len(picked)} clips...'], STUDIO_SECONDS*.85, progress)
     clips = []
     where = combined_parts()   # (times inside the stand-in source, so the Editor agrees with them)
@@ -125,7 +118,7 @@ def is_demo_combine(refs):
 
 
 def combine_parts(pid, user, refs):
-    """Go to Editor in demo mode: the picked clips from the demo Studio jobs (the first prompt and its branch), read
+    """Go to Editor in demo mode: the picked clips from the demo Studio job, read
     in one go per job (each clip's own lookups cost a database round trip apiece). None when these are not demo clips."""
     from fastapi import HTTPException
     from backend.core import jobs as job_service
