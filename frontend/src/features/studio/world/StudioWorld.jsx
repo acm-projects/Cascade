@@ -141,9 +141,9 @@ function StudioWorld({ nodes, edges, onDropFile, insets, ...flatProps }) {
         ))}
       </div>
       <div className="studio-world-controls" role="group" aria-label="Map view">
+        <button type="button" onClick={() => sceneRef.current?.showAll()} aria-label="Show the whole island"><Icon name="grid" /></button>
         <button type="button" onClick={() => sceneRef.current?.zoomBy(1.25)} aria-label="Zoom in"><Icon name="plus" /></button>
         <button type="button" onClick={() => sceneRef.current?.zoomBy(0.8)} aria-label="Zoom out"><span aria-hidden="true">−</span></button>
-        <button type="button" onClick={() => sceneRef.current?.showAll()} aria-label="Show the whole island"><Icon name="grid" /></button>
       </div>
       <p className="studio-world-hint">Drag to turn · right-drag or Shift + drag to move · pinch or Ctrl + scroll to zoom</p>
     </div>

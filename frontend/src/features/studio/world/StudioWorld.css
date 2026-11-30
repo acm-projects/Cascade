@@ -86,7 +86,7 @@
   50% { box-shadow: 0 4px 0 #1d4a26, 0 0 0 8px rgba(143, 224, 90, 0.35); }
 }
 
-/* Zoom in / out / show everything */
+/* Show everything / zoom in / out */
 .studio-world-controls {
   position: absolute;
   right: 16px;
