@@ -745,8 +745,9 @@
 .export-picked-note .export-link { display: inline; }
 
 /* ---------- Publish online, bubble style ----------
-   The post copy is a frosted glass bubble (like the New Project pop-up), and each place to post is a lily pad
-   floating under it: a round green pad with a notch, its logo in a white bubble, then its button. */
+   The same glass bubbles as the New Project pop-up (NewProjectModal.css): the post copy is one frosted bubble,
+   each place to post is a bubble tile with its logo in a small white bubble, and the buttons are the minty glass
+   of the chosen option there ("Find clips with AI") instead of solid green. */
 .export-select-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .export-bubble-pill {
   display: inline-flex; align-items: center; gap: 4px;
@@ -784,27 +785,48 @@
 
 .export-right .export-publish { gap: 12px; padding-top: 4px; border-top: 0; }
 .export-right .export-publish-row {
-  position: relative;
   gap: 10px;
-  padding: 14px 18px 16px;
-  border-radius: 38px 38px 42px 42px / 34px 34px 44px 44px;
+  padding: 14px 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+  border-radius: 22px;
   background:
-    radial-gradient(70% 60% at 30% 25%, rgba(255, 255, 255, 0.35), transparent 60%),
-    radial-gradient(circle at 50% 45%, #d6f2c4 0%, #b4e3a0 60%, #93d17f 100%);
-  box-shadow: inset 0 -6px 12px rgba(40, 110, 50, 0.3), inset 0 3px 2px rgba(255, 255, 255, 0.45), 0 6px 14px rgba(20, 70, 60, 0.22);
-  /* the lily pad's notch, cut in from the top right */
-  -webkit-mask: conic-gradient(from 8deg at 90% 26%, transparent 0 24deg, #000 24deg);
-  mask: conic-gradient(from 8deg at 90% 26%, transparent 0 24deg, #000 24deg);
+    radial-gradient(120% 90% at 0% 100%, rgba(255, 180, 228, 0.22), transparent 55%),
+    radial-gradient(120% 90% at 100% 0%, rgba(140, 236, 255, 0.3), transparent 55%),
+    linear-gradient(170deg, rgba(255, 255, 255, 0.95), rgba(225, 243, 252, 0.7));
+  box-shadow: inset 0 2px 1px #fff, inset 0 -6px 14px rgba(150, 215, 245, 0.35), 0 6px 16px rgba(20, 70, 110, 0.16);
 }
-.export-right .export-publish-row .export-social-title { color: #12452b; font-size: 18px; }
+.export-right .export-publish-row .export-social-title { font-size: 18px; }
 .export-right .export-publish-row .export-social-title .ui-icon {
   display: grid; place-items: center; box-sizing: content-box;
   width: 18px; height: 18px; padding: 6px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #fff, #e6f7ff);
-  box-shadow: 0 2px 5px rgba(20, 70, 60, 0.25);
+  box-shadow: 0 2px 5px rgba(20, 70, 110, 0.2);
 }
-.export-right .export-publish-controls { padding-inline: 4px; }
+/* the buttons: mint glass with dark text, like the chosen option in New Project */
+.export-right .export-publish-controls .btn,
+.export-right .export-post-copy .export-post-actions .btn {
+  border: 1.5px solid rgba(255, 255, 255, 1);
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(160, 255, 230, 0.55), transparent 60%),
+    linear-gradient(170deg, rgba(220, 255, 236, 0.98), rgba(150, 230, 190, 0.75));
+  box-shadow: inset 0 2px 1px #fff, inset 0 -6px 12px rgba(60, 170, 110, 0.25), 0 0 0 2px rgba(90, 200, 140, 0.4), 0 6px 16px rgba(30, 120, 80, 0.22);
+  color: var(--color-wood-text);
+  font-family: var(--font-ui);
+  font-weight: 700;
+  text-shadow: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.export-right .export-post-copy .export-post-actions .btn {
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.95), rgba(225, 243, 252, 0.7));
+  box-shadow: inset 0 2px 1px #fff, inset 0 -4px 10px rgba(150, 215, 245, 0.35), 0 4px 10px rgba(20, 70, 110, 0.14);
+}
+.export-right .export-publish-controls .btn:hover:not(:disabled),
+.export-right .export-post-copy .export-post-actions .btn:hover:not(:disabled) { transform: translateY(-2px); filter: none; }
+.export-right .export-publish-controls .btn:disabled,
+.export-right .export-post-copy .export-post-actions .btn:disabled { opacity: 0.6; transform: none; }
 .export-right .export-publish-controls select {
-  border: 1.5px solid rgba(255, 255, 255, 0.95); border-radius: 999px; padding: 6px 12px; background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(255, 255, 255, 0.95); border-radius: 18px; padding: 8px 12px;
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.95), rgba(225, 243, 252, 0.7));
+  box-shadow: inset 0 2px 1px #fff, 0 4px 10px rgba(20, 70, 110, 0.14);
 }
-.export-right .export-publish-row .export-upload-status { color: #12452b; }
