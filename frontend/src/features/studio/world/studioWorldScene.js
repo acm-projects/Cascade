@@ -31,7 +31,7 @@ import { waterDisc, waterMaterial, waterfallLipGeometry, fallGeometry, instances
 const SEA = -0.6;          // the sea's surface
 const LOW = 0.6;           // the top of the lowest terrace
 const STEP = 1.2;          // how much each terrace steps down
-const TERRACES = false;    // one flat island: the streams run unbroken (true: the land steps down before each pond, with waterfalls)
+const TERRACES = true;     // the land steps down before each pond: the waterfall area sits a level above the clips (false: one flat island)
 const VIEW_HEIGHT = 18;    // world units shown top to bottom at zoom 1
 // The island can get very big (worldLayout.js keeps every clip 15 apart), so the camera doesn't always shrink it
 // all to fit: it never starts further out than READ_PPU pixels per world unit, where the small cards are still
