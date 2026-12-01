@@ -10,9 +10,7 @@
   padding: 12px 20px;
   border-radius: var(--panel-radius);
   /* The same glass bubble as every panel (--panel-bg / --panel-edge in theme.css), but in the bar's blue:
-     a bright rim, a glossy highlight along the top, a faint pink-to-aqua shimmer at the edges, a soft shadow.
-     (It used to be a solid block with a thick dark edge: linear-gradient(180deg, var(--bar-light), var(--bar-dark))
-     with 0 calc(7 * var(--u)) 0 var(--bar-edge) underneath.) */
+     a bright rim, a glossy highlight along the top, a faint pink-to-aqua shimmer at the edges, a soft shadow. */
   border: 1.5px solid rgba(255, 255, 255, 0.55);
   background:
     radial-gradient(120% 90% at 0% 100%, rgba(255, 170, 225, 0.1), transparent 55%),
@@ -28,41 +26,45 @@
 .topnav-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(22 * var(--u));   /* the same logo size and spacing as the Projects page's bar (ProjectsPage.css) */
   border-radius: var(--radius-sm);
   color: #fff8e4;
   text-decoration: none;
 }
 
 .topnav-leaf {
-  width: 38px;   /* the Cascade logo as pixel art (usePixelLogo): 19 squares across, 2px each */
-  height: 38px;
+  width: calc(50 * var(--u));   /* the Cascade logo as pixel art (usePixelLogo), as big as on Projects */
+  height: calc(50 * var(--u));
   image-rendering: pixelated;
 }
 
 .topnav-name {
   font-family: var(--font-title);
-  font-size: 28px;
+  font-size: calc(46 * var(--u));
+  text-shadow: 0 calc(3 * var(--u)) 0 var(--bar-edge);
 }
 
 .topnav-divider {
   width: max(2px, calc(4 * var(--u)));
-  height: 26px;
-  margin: 0;
+  height: 30px;
+  margin: 0 4px;
   border-radius: 2px;
-  background: rgba(255, 248, 228, 0.35);
+  background: rgba(255, 248, 228, 0.5);
 }
 
 .topnav-title {
   min-width: 0;
-  max-width: 220px;
+  max-width: 420px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  color: color-mix(in srgb, var(--color-cream-card) 75%, transparent);
+  color: var(--color-cream-card);      /* the project's name: as easy to read as "Cascade" next to it */
   font-family: var(--font-heading);
-  font-weight: 500;
-  font-size: 17px;
+  font-weight: 700;
+  font-size: 26px;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 0 rgba(10, 40, 80, 0.35);
 }
 
 /* Compact workflow navigation follows the project title in the flex layout. */

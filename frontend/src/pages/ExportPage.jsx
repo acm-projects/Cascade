@@ -141,9 +141,9 @@ function ExportPage() {
               <Button size="sm" className="export-back" onClick={() => leave(`/projects/${projectId}/editor`)}>
                 ← Back to editor
               </Button>
-              <section aria-labelledby="export-select-title">
+              <section className="export-select" aria-labelledby="export-select-title">
                 <header className="export-panel-head">
-                  <h2 id="export-select-title" className="export-panel-title">1. Select clips</h2>
+                  <h2 id="export-select-title" className="export-panel-title">Select clips</h2>
                   <span className="export-count">{inZip.length} selected</span>
                 </header>
                 <div className="export-tree">
@@ -191,15 +191,11 @@ function ExportPage() {
               </section>
 
               <section className="export-destinations" aria-labelledby="export-destination-title">
-                <h2 id="export-destination-title" className="export-panel-title">2. Choose destination</h2>
+                <h2 id="export-destination-title" className="export-panel-title">Choose destination</h2>
                 <Destination value="download" chosen={destination} onChoose={setDestination}
                   icon="download" title="Download file" text="Export a video to your device" />
                 <Destination value="youtube" chosen={destination} onChoose={setDestination}
                   icon="youtube" title="Publish online" text="Post to YouTube, LinkedIn, TikTok or Instagram" disabled={audioOnly} />
-                <p className="export-tip">
-                  <Icon name="sparkles" />
-                  You can add a title, caption and hashtags when you publish online.
-                </p>
               </section>
             </aside>
 
@@ -293,18 +289,13 @@ function ClipExport({ projectId, clip, clips, picked, onPick, onDownloadSelected
   let status = null;
   if (framing.status === "error") status = `Couldn't prepare framing: ${framing.message}`;
   else if (framing.status === "working") status = `Preparing automatic framing… ${Math.round(framing.progress * 100)}%`;
-  else if (state) {
-    status = state.ai_edit ? `${formatTime(state.ai_edit.duration)} · AI edit ${state.ai_edit.version} · captions and music in the edit`
-      : `${formatTime(state.end - state.start)} · ${audioOnly ? "Audio"
-      : state.composition.ratio === "original" ? "Original" : state.composition.ratio} · captions ${state.captions.enabled ? "on" : "off"}`;
-  }
 
   return (
     <>
       <main className="export-panel export-middle" aria-label="Preview">
         <header className="export-panel-head">
           <h2 className="export-panel-title">
-            Clip {clipNumber} <span className="export-clip-title" title={clip.title}>{clip.title || "Preview"}</span>
+            Clip {clipNumber} <span className="export-clip-title" title={post?.name || clip.title}>{post?.name || clip.title || "Preview"}</span>
           </h2>
           <div className="export-pager">
             <button type="button" onClick={() => goTo(index - 1)} disabled={index === 0} aria-label="Previous clip">
@@ -340,7 +331,7 @@ function ClipExport({ projectId, clip, clips, picked, onPick, onDownloadSelected
       <aside className="export-panel export-right" aria-label={destination === "youtube" ? "Publish online" : "Configure export"}>
         {destination === "youtube" && !audioOnly ? (
           <>
-            <h2 className="export-panel-title">3. Publish online</h2>
+            <h2 className="export-panel-title">Publish online</h2>
             <PostPanel projectId={projectId} clip={clip} onChange={setPost} />
             <section className="export-publish" aria-label="Publish">
               <YouTubePanel projectId={projectId} clip={clip} post={post} state={state} />
@@ -353,7 +344,7 @@ function ClipExport({ projectId, clip, clips, picked, onPick, onDownloadSelected
           </>
         ) : (
           <>
-            <h2 className="export-panel-title">3. Configure export</h2>
+            <h2 className="export-panel-title">Configure export</h2>
             <ExportSettings settings={settings} onChange={onSettings} downloads={downloads}
               selectedCount={picked.length} audioOnly={audioOnly} />
             <div className="export-go">

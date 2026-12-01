@@ -35,9 +35,9 @@ function SessionBar({ sessions, activeId, onSwitch, onCreate, onRename, children
 
   return (
     <div className="session-bar">
+      <div className="session-bar-main">
       <label className="session-bar-picker">
-        <span className="session-bar-label">Session</span>
-        <select className="session-bar-select" value={activeId} onChange={(e) => onSwitch(e.target.value)}>
+        <select className="session-bar-select" aria-label="Session" value={activeId} onChange={(e) => onSwitch(e.target.value)}>
           {sessions.map((session) => (
             <option key={session.id} value={session.id}>{session.name}</option>
           ))}
@@ -45,6 +45,7 @@ function SessionBar({ sessions, activeId, onSwitch, onCreate, onRename, children
       </label>
       <button type="button" className="btn btn-ghost btn-small" onClick={() => open("rename")} aria-label="Rename session"><Icon name="pencil" /></button>
       <button type="button" className="btn btn-small" onClick={() => open("create")}>+ New session</button>
+      </div>
       {children && <div className="session-bar-actions">{children}</div>}
 
       {dialog && (

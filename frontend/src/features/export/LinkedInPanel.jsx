@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import useApi from "../../api/useApi";
-import Button from "../../components/ui/Button";
 import Spinner from "../../components/ui/Spinner";
-import Icon from "../../components/ui/Icon";
+import PublishTile from "./PublishTile";
 import { connectAndWait } from "./connectAndWait";
 
 const ACTIVE = ["Rendering", "Uploading", "Processing", "Publishing"];
@@ -69,24 +68,18 @@ export default function LinkedInPanel({ projectId, clip, post, state }) {
   if (busy === "connect") label = "Waiting for LinkedIn sign-in…";
   if (busy === "publish") label = "Publishing…";
 
+  const ready = connection && connection.configured !== false;
   return (
-    <div className="export-publish-row">
-      <h3 className="export-social-title"><Icon name="linkedin" /> LinkedIn</h3>
-      {!connection ? <Spinner label="Checking LinkedIn" />
-        : connection.configured === false ? <p className="export-social-note">{connection.error}</p>
-          : <>
-            <div className="export-publish-controls">
-              <Button size="sm" variant="primary" onClick={connectAndPublish} disabled={!!busy || working || !state || retained}>
-                {busy && <Spinner size={14} label="Working" />} {label}
-              </Button>
-            </div>
-          </>}
+    <PublishTile platform="linkedin" name="LinkedIn" action={label} onClick={connectAndPublish}
+      disabled={!ready || !!busy || working || !state || retained} done={upload?.status === "Published"}
+      busy={!connection ? "Checking…" : busy ? label : null}>
+      {connection?.configured === false && <p className="export-social-note">{connection.error}</p>}
       {error && <p className="export-upload-status failed" role="alert">{error}</p>}
       {upload && upload.status !== "Ready" && <p className={`export-upload-status${upload.status === "Failed" ? " failed" : ""}`} role="status">
-        {working && <Spinner size={14} label="Publishing" />} {upload.status}
+        {working && <Spinner size={12} label="Publishing" />} {upload.status}
         {upload.error && `: ${upload.error}`}
         {upload.url && <> · <a href={upload.url} target="_blank" rel="noreferrer">Open on LinkedIn</a></>}
       </p>}
-    </div>
+    </PublishTile>
   );
 }

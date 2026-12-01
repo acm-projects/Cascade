@@ -105,20 +105,66 @@
   resize: none;
 }
 
+/* The prompt box: one rounded pill (its corners follow the round send button inside it). One line of text sits
+   beside the button; with more, the text takes the full width and the button drops to the bottom right. */
 .chat-panel-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
+  padding: 7px 7px 7px 18px;
+  border: 2px solid color-mix(in srgb, var(--color-wood-dark) 55%, transparent);
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--color-cream-card) 35%, white);
+  box-shadow: 0 6px 18px rgba(20, 70, 110, .12);
+  transition: border-color .15s, box-shadow .15s;
+}
+.chat-panel-row:focus-within {
+  border-color: var(--color-wood-dark);
+  box-shadow: 0 6px 18px rgba(20, 70, 110, .12), 0 0 0 3px color-mix(in srgb, var(--color-leaf) 45%, transparent);
+}
+.chat-panel-row.is-multiline {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px 8px 8px 18px;
+  border-radius: 24px;
+}
+.chat-panel-row.is-multiline .chat-panel-send { justify-self: end; }
+
+.chat-panel-form .chat-panel-row .chat-panel-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-height: 168px;
+  padding: 6px 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  font-size: 15px;
+  line-height: 22px;
+  resize: none;
+  overflow-y: auto;
 }
 
-.chat-panel-send {
-  font-size: 16px;
+/* Send: a round leaf button inside the box (colours come from StudioPage.css) */
+.chat-panel-form .chat-panel-send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
 }
+
+.chat-panel-send:focus-visible { outline: 3px solid var(--color-leaf); outline-offset: 2px; }
+.chat-panel-send:disabled { opacity: .45; cursor: not-allowed; }
 
 .chat-panel-send img {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 .chat-panel-note {

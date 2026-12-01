@@ -230,10 +230,19 @@
   padding: 16px;
   gap: 12px;
 }
-.es-clip-rail { grid-area: clips; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.es-clip-rail { grid-area: clips; display: flex; align-items: flex-start; gap: 8px; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+/* Undo / redo, right after the clip tabs: the same size and raised look as the number tabs, just the arrows */
+.editor-split .es-history { flex: none; display: flex; gap: 6px; padding: 2px 0 4px; margin-left: 4px; }
+.editor-split .es-history .editor-history-btn {
+  display: grid; place-items: center; width: 32px; height: 32px; min-width: 0; padding: 0;
+  border: 0; border-radius: 8px; background: var(--color-cream-card);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--color-wood-dark) 50%, var(--color-cream-card));
+}
+.editor-split .es-history .editor-history-btn .ui-icon { width: 17px; height: 17px; stroke-width: 2.6; }
+.editor-split .es-history .editor-history-btn:disabled { opacity: .4; }
 .editor-split .es-clip-rail .er-clip-tabs {
   display: flex; flex-direction: row; flex-wrap: nowrap; justify-content: flex-start;
-  width: max-content; min-width: 100%; gap: 8px; padding: 0 0 4px;
+  flex: none; width: max-content; min-width: 0; gap: 8px; padding: 0 0 4px;
   border: 0; background: transparent; box-shadow: none;
 }
 .editor-split .es-clip-rail .er-clip-tab {
@@ -244,11 +253,11 @@
 }
 .editor-split .es-clip-rail .er-clip-tab.active { background: var(--color-leaf) var(--wood-green) center / cover; }
 .editor-split .es-clip-rail .er-clip-tab-name { font: 700 14px/1 var(--font-ui); }
-/* "Upload clip": as tall as the number tabs but wide enough for its words, with a dashed edge
+/* "Upload clip": just a "+", the same size as the number tabs, with a dashed edge
    (like Export's "Add clip" card) so it reads as "add one" rather than another clip */
 .editor-split .es-clip-rail .er-clip-tab.er-clip-tab-upload {
-  display: inline-flex; align-items: center; gap: 6px;
-  width: auto; padding: 0 12px;
+  display: grid; place-items: center;
+  width: 36px; padding: 0;
   border: 2px dashed color-mix(in srgb, var(--color-wood-dark) 45%, transparent);
   background: transparent; box-shadow: none; opacity: 1;
   color: var(--color-wood-text); font: 700 13px/1 var(--font-ui); white-space: nowrap;
@@ -296,10 +305,36 @@
   outline-offset: -4px;
 }
 .es-tab-label { font: 700 11px/1.2 var(--font-ui); white-space: normal; text-align: center; }
-.editor-split .es-panel .es-export,
-.editor-split .es-panel .es-trends { width: 100%; flex-shrink: 0; padding: 9px 8px; font: 700 13px var(--font-ui); }
-.es-history { display: flex; justify-content: center; gap: 6px; }
-.es-history .editor-history-btn { min-width: 0; padding: 6px; }
+/* Export and Trends: the rail's two big actions at the top. They take the rail's spare height (so there's no
+   empty block at the bottom), with a white picture and the word under it, centred in the button.
+   Export is the green main action; Trends is ocean blue. The tool tabs below keep their own natural height. */
+.editor-split .es-panel .es-rail-action {
+  flex: 1 1 0; width: 100%; min-height: 64px; max-height: 92px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px; gap: 5px; border-radius: 12px;
+  font: 700 13px/1 var(--font-ui); letter-spacing: 0.01em;
+}
+.editor-split .es-panel .es-rail-icon { flex: none; width: 32px; height: 32px; color: #fff; }
+.editor-split .es-panel .es-rail-label { flex: none; text-align: center; }
+/* Trends: built like Export (same solid look and raised bottom edge), in the top bar's ocean blue, no shine or animation. */
+.editor-split .es-panel .es-trends.es-rail-action {
+  border: 1.5px solid var(--bar-edge);
+  background: linear-gradient(180deg, #2a86c4 0%, var(--bar-light) 55%, var(--bar-dark) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 3px 0 var(--bar-edge);
+  color: #fff8e4;
+}
+.editor-split .es-panel .es-trends.es-rail-action:hover:not(:disabled) {
+  translate: 0 -1px;
+  background: linear-gradient(180deg, #3592d0 0%, #2175ad 55%, #13568d 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 0 var(--bar-edge);
+}
+.editor-split .es-panel .es-trends.es-rail-action:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 1px 0 var(--bar-edge);
+}
+.editor-split .es-panel .es-trends.es-rail-action:disabled { opacity: .55; }
+/* A little room between the two actions and the tool tabs */
+.editor-split .es-panel .es-trends.es-rail-action { margin-bottom: 6px; }
 .editor-split .es-preview .clip-player-bar { padding: 0 0 2px; gap: 8px; }
 .editor-split .es-preview .clip-player-loop { margin-left: 0; }
 .editor-split .clip-player-version-controls { margin-left: auto; flex-wrap: nowrap; gap: 10px; }
@@ -340,25 +375,5 @@
   }
   .editor-split .es-preview .es-clip-rail .er-clip-tabs { min-width: 0; padding: 2px 0 4px; }
   .editor-split .es-preview .es-clip-rail .er-clip-tab { width: 32px; height: 32px; }
-  .editor-split .es-preview .es-clip-rail .er-clip-tab.er-clip-tab-upload { width: auto; height: 32px; }
-}
-
-/* Trends: in the top-right corner of the tool area (left of the rail of tabs), across from each tab's
-   first controls, like "Show captions". It sits inside the scrolling content, so it only shows at the top
-   and scrolls away with the controls. */
-.es-panel-workspace > .editor-panel-content { position: relative; }
-.editor-split .es-panel .es-trends.es-trends-corner {
-  position: absolute;
-  z-index: 2;
-  top: 14px;
-  right: 18px;
-  width: auto;
-  padding: 8px 16px;
-  font-size: 14px;
-}
-/* the two tabs with something in that corner make room for it */
-.editor-split .es-panel .music-controls > .editor-control:first-child,
-.editor-split .es-panel .chatbox-header { padding-right: 130px; }
-@media (max-width: 760px) {
-  .editor-split .es-panel .es-trends.es-trends-corner { right: 14px; }
+  .editor-split .es-preview .es-clip-rail .er-clip-tab.er-clip-tab-upload { width: 32px; height: 32px; }
 }

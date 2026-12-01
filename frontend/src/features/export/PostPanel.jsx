@@ -28,10 +28,15 @@ function PostPanel({ projectId, clip, onChange }) {
     api.getPost(projectId, clip.job_id, clip.clip_index)
       .then((saved) => {
         if (!active) return;
-        if (clip.demo && (!saved.caption || !saved.name || saved.name === clip.title)) {   // demo: the post copy is written already
-          saved = { ...saved, ...DEMO_POST };
-          api.savePost(projectId, clip.job_id, clip.clip_index, saved).catch(() => {});
+        const before = JSON.stringify(saved);
+        // Demo: the post copy is written already (caption and hashtags always the hardcoded ones), and its title
+        // is the written one too unless the AI has given it a real title (not just the clip's name, like
+        // "6 clips combined"). The top of the page shows this same title, next to "Clip 1".
+        if (clip.demo) {
+          const aiTitle = saved.name && saved.name !== clip.title ? saved.name : DEMO_POST.name;
+          saved = { ...saved, name: aiTitle, caption: DEMO_POST.caption, hashtags: DEMO_POST.hashtags };
         }
+        if (JSON.stringify(saved) !== before) api.savePost(projectId, clip.job_id, clip.clip_index, saved).catch(() => {});
         setPost(saved);
         setTagText(saved.hashtags.join(" "));
         latest.current.onChange?.(saved);
@@ -40,7 +45,7 @@ function PostPanel({ projectId, clip, onChange }) {
     return () => {
       active = false;
     };
-  }, [api, projectId, clip.job_id, clip.clip_index]);
+  }, [api, projectId, clip.job_id, clip.clip_index, clip.demo, clip.title]);
 
   const current = () => ({ ...post, hashtags: tagText.split(/[\s,]+/).filter(Boolean) });
 
@@ -79,10 +84,10 @@ function PostPanel({ projectId, clip, onChange }) {
     try {
       const result = await api.generatePost(projectId, clip.job_id, clip.clip_index, action, current());
       // Fill the fields straight in: "generate" writes the title, caption and hashtags; "rewrite" the
-      // caption; "tags" the hashtags. Then save, so YouTube/LinkedIn use them right away.
+      // title and caption; "tags" the hashtags. Then save, so YouTube/LinkedIn use them right away.
       const next = { ...post };
       if (action !== "tags") next.caption = result.caption;
-      if (action === "generate" && result.name) next.name = result.name;
+      if (action !== "tags" && result.name) next.name = result.name;   // Write / Improve with AI also give it a title
       const hashtags = action === "rewrite" ? current().hashtags : result.hashtags;
       const saved = await api.savePost(projectId, clip.job_id, clip.clip_index, { ...next, hashtags });
       setPost(saved);
@@ -120,8 +125,8 @@ function PostPanel({ projectId, clip, onChange }) {
         <Button size="sm" onClick={() => suggest(post.caption ? "rewrite" : "generate")} disabled={busy !== null}>
           {busy === "generate" || busy === "rewrite" ? "Writing…" : post.caption ? <><Icon name="sparkles" /> Improve with AI</> : <><Icon name="sparkles" /> Write with AI</>}
         </Button>
-        <Button size="sm" variant="ghost" onClick={() => suggest("tags")} disabled={busy !== null}>
-          {busy === "tags" ? "Thinking…" : "# Suggest hashtags"}
+        <Button size="sm" variant="ghost" onClick={() => suggest("tags")} disabled={busy !== null} title="Suggest hashtags">
+          {busy === "tags" ? "Thinking…" : "# Hashtags"}
         </Button>
       </div>
     </div>

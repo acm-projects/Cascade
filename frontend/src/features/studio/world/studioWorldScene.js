@@ -6,6 +6,7 @@ import {
 } from "../../landing3d/islandScene";
 import { createPlants } from "./studioPlants";
 import { createRivers, riverNeighbours } from "./studioRivers";
+import { islandShape, keepAround, keepBox } from "./islandShape";
 import { waterDisc, waterMaterial, waterfallLipGeometry, fallGeometry, instances, waveTime } from "./studioWater";
 
 // AI Studio as a little isometric world, built the same way as the Landing island: a jungle island of voxel
@@ -46,6 +47,8 @@ const UP = new THREE.Vector3(0, 1, 0);
 const CLIFF = [[-2.2, 4.6], [-0.9, 3.2], [0.4, 1.8]];         // the video cliff's steps: [front edge x, height]
 const RISE_DEPTH = 4.5;      // new land starts this far under the sea...
 const RISE_SECONDS = 1.9;    // ...and rises up over this long
+const SAND = ["#f2dc9b", "#ead08a", "#f6e3a8"];   // the top of a beach
+const SAND_BAND = ["#d9bc78", "#cdb06c"];          // and the band under it
 
 // The island's pieces (trees, palms, ferns, rocks, the waterfall cliff, pond rims, the clip platform, the dock)
 // are made in Blender: frontend/blender/studio_kit.py builds them into public/models/studio_kit.glb. They're
@@ -150,29 +153,33 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
   // groupFor(x, z): where a tile (and everything on it) goes - the rising group if it's new land, else the world.
   // Every tile gets its own random numbers (from its position), so a tile's plants stay the same each time
   // the island is rebuilt: old land never reshuffles when new land arrives.
-  function buildLand(box, heightAt, keepClear, groupFor) {
+  function buildLand(box, heightAt, keepClear, groupFor, keep) {
     const center = box.getCenter(new THREE.Vector3());
     const half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5).addScalar(1.5);
-    // The island's outline: a rounded blob (a "superellipse", between a circle and a square) that still reaches past
-    // every corner of the box the clips sit in, with a slow wobble around it so the coast looks natural, not drawn.
-    const ROUND = 2.6;                              // 2 = an oval; higher = squarer. 2.6 is round but still roomy
-    const reach = 2 ** (1 / ROUND);                 // how much wider than the box it must be to cover its corners
-    const radiusX = half.x * reach + 0.6;
-    const radiusZ = half.z * reach + 0.6;
-    const wobble = (angle) => Math.sin(angle * 3 + 0.8) * 0.05 + Math.sin(angle * 5 + 2.1) * 0.035 + Math.cos(angle * 2 - 0.4) * 0.04;
-    const isLand = (x, z) => {
-      const dx = (x - center.x) / radiusX;
-      const dz = (z - center.z) / radiusZ;
-      const size = (Math.abs(dx) ** ROUND + Math.abs(dz) ** ROUND) ** (1 / ROUND);
-      return size <= 1 + wobble(Math.atan2(dz, dx));
-    };
-    const tiles = [];
-    for (let x = Math.floor(center.x - half.x - 3); x <= Math.ceil(center.x + half.x + 3); x += 1) {
-      for (let z = Math.floor(center.z - half.z - 3); z <= Math.ceil(center.z + half.z + 3); z += 1) {
-        if (!isLand(x, z)) continue;
-        const edge = !isLand(x + 1, z) || !isLand(x - 1, z) || !isLand(x, z + 1) || !isLand(x, z - 1);
-        tiles.push({ x, z, h: heightAt(x), edge, group: groupFor(x, z) });
+    // The island's outline (islandShape.js): a rounded blob pushed in and out by seeded noise, so the coast has bays
+    // and headlands, never one long straight cliff. Every tile in `keep` (the cliff, ponds, clips and rivers, with
+    // room around them) is always land.
+    const shape = islandShape({ center: { x: center.x, z: center.z }, half: { x: half.x, z: half.z }, keep });
+    // The coast steps down in places instead of being one wall all round: a ledge one step lower, or a sandy beach
+    // just above the sea with a step down to it. What must stay put (kept tiles) is never lowered.
+    const tiles = shape.tiles.map((tile) => {
+      let h = heightAt(tile.x);
+      let sand = false;
+      if (!tile.kept) {
+        if (tile.shelf === "beach" && tile.coast === 1) { h = SEA + 0.55; sand = true; }
+        else if (tile.shelf === "beach" && tile.coast === 2) h -= STEP * 1.5;
+        else if (tile.shelf === "ledge" && tile.coast === 1) h -= STEP;
       }
+      return { x: tile.x, z: tile.z, h, sand, edge: tile.coast === 1, group: groupFor(tile.x, tile.z) };
+    });
+    // Only columns whose sides can be seen (on the shore, above a lower neighbour, or next to land still rising)
+    // need their rock: inside the island the grass and dirt of the neighbours hide everything below
+    const byKey = new Map(tiles.map((tile) => [`${tile.x},${tile.z}`, tile]));
+    for (const tile of tiles) {
+      tile.showSides = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([sx, sz]) => {
+        const next = byKey.get(`${tile.x + sx},${tile.z + sz}`);
+        return !next || next.h < tile.h || next.group !== tile.group;
+      });
     }
 
     // Each column: a grass cap, a band of dirt, and dark rock down into the sea. Plus tufts, flowers and pebbles.
@@ -185,12 +192,13 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
       const random = makeRandom((tile.x * 73856093) ^ (tile.z * 19349663) ^ 0x5bd1e995);
       tile.random = random;
       const list = layersFor(tile.group);
-      list.grass.push({ x: tile.x, y: tile.h - 0.12, z: tile.z, color: pick(COLORS.grass, random) });
-      list.dirt.push({ x: tile.x, y: tile.h - 0.49, z: tile.z, color: pick(COLORS.dirt, random) });
+      list.grass.push({ x: tile.x, y: tile.h - 0.12, z: tile.z, color: pick(tile.sand ? SAND : COLORS.grass, random) });
+      list.dirt.push({ x: tile.x, y: tile.h - 0.49, z: tile.z, color: pick(tile.sand ? SAND_BAND : COLORS.dirt, random) });
       const bottom = SEA - 1.0;
       const top = tile.h - 0.74;
-      list.rock.push({ x: tile.x, y: (top + bottom) / 2, z: tile.z, s: 1, sy: top - bottom, color: random() < 0.85 ? pick(COLORS.deepRock, random) : "#3f6b3a" });
-      if (!keepClear(tile.x, tile.z, 0.9)) continue;
+      const rockColor = random() < 0.85 ? pick(COLORS.deepRock, random) : "#3f6b3a";   // drawn either way, so a tile's plants don't change with its neighbours
+      if (tile.showSides) list.rock.push({ x: tile.x, y: (top + bottom) / 2, z: tile.z, s: 1, sy: top - bottom, color: rockColor });
+      if (tile.sand || !keepClear(tile.x, tile.z, 0.9)) continue;
       for (let i = 0; i < 2; i += 1) {
         if (random() < 0.55) list.tufts.push({ x: tile.x + (random() - 0.5) * 0.8, y: tile.h + 0.08, z: tile.z + (random() - 0.5) * 0.8, ry: random() * 6, s: 0.7 + random() * 0.6, color: pick(["#4fae3b", "#5fc24a", "#3f9a36"], random) });
       }
@@ -237,7 +245,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
       const tile = shore[Math.min(shore.length - 1, 3)];
       addDock(tile.group, tile);
     }
-    return tiles;
+    return { tiles, isLand: shape.isLand };
   }
 
   const { addTree, addPalm, addFern, addBush, addMushrooms, addRock } = createPlants(movers);
@@ -282,11 +290,13 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
     });
   }
 
-  function buildSea(group, random, tiles, box) {
+  function buildSea(group, random, tiles, box, isLand) {
     // How far every spot of sea is from the island, worked out once and stored as a small picture (like Landing)
     const SIZE = 128;
     const center = box.getCenter(new THREE.Vector3());
-    const range = Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 14;
+    // Wide enough to reach well past the furthest headland
+    const furthest = tiles.reduce((most, tile) => Math.max(most, Math.abs(tile.x - center.x), Math.abs(tile.z - center.z)), 0);
+    const range = Math.max(Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2, furthest) + 14;
     const MAX_DISTANCE = 8;
     const shoreTiles = tiles.filter((tile) => tile.edge);
     const distances = new Uint8Array(SIZE * SIZE);
@@ -331,6 +341,7 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
       const out = new THREE.Vector3(tile.x - center.x, 0, tile.z - center.z).normalize().multiplyScalar(1.4 + random() * 2.6);
       const x = tile.x + out.x;
       const z = tile.z + out.z;
+      if (isLand(Math.round(x), Math.round(z))) continue;   // that way is a bay's far side, not open sea
       if (i % 2) {
         const size = 0.3 + random() * 0.35;
         const rockMesh = new THREE.Mesh(lumpyBall(size, random, 0.2, 0), material(pick(COLORS.rock, random)));
@@ -619,8 +630,17 @@ export function createStudioWorld(canvas, { still = false, onFrame = () => {}, i
       for (const point of riverPoints) if (Math.hypot(point.x - x, point.z - z) < 0.5 + room * 0.5) return false;
       return true;
     };
-    const tiles = buildLand(box, heightAt, keepClear, groupFor);
-    buildSea(world, random, tiles, box);
+    // What must be land whatever shape the coast takes: the cliff, every pond and clip platform (with room for
+    // their plants and cards), and every river with its banks
+    const keep = new Set();
+    for (const node of nodes) {
+      const point = points.get(node.id);
+      if (node.type === "source") keepBox(keep, point.x - 6.5, point.x + 4.8, point.z - 3.6, point.z + 3.6);
+      else keepAround(keep, point.x, point.z, 3.2);
+    }
+    for (const point of riverPoints) keepAround(keep, point.x, point.z, 2.2);
+    const { tiles, isLand } = buildLand(box, heightAt, keepClear, groupFor, keep);
+    buildSea(world, random, tiles, box, isLand);
     scene.add(world);
 
     // Start the rise (and a splash of foam where the new land breaks the surface)

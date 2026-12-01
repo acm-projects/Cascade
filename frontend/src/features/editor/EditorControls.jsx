@@ -91,10 +91,6 @@ export function CaptionControls({ state, change, burnedIn }) {
             ))}
           </div>
         </div>
-        <label className="editor-control editor-control-row">
-          <input type="checkbox" checked={captions.bold} onChange={(e) => set("bold", e.target.checked)} />
-          Bold
-        </label>
       </fieldset>
     </div>
   );

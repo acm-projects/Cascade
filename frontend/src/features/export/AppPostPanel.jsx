@@ -1,22 +1,20 @@
 import { useState } from "react";
-import Button from "../../components/ui/Button";
-import Spinner from "../../components/ui/Spinner";
-import Icon from "../../components/ui/Icon";
+import PublishTile from "./PublishTile";
 import { postText } from "./downloads";
 
 // TikTok and Instagram on Export's "Publish online". There's no posting backend for them yet, so the button does
 // what you'd do by hand: it copies the caption and hashtags, opens the app's upload page in a new tab, and
 // downloads the edited video (rendered with your edits, like Download) for you to pick there.
-// When direct posting is added, this panel is where its Connect & post button goes.
+// When direct posting is added, this panel is where its Connect & post goes.
 const APPS = {
-  tiktok: { name: "TikTok", icon: "tiktok", upload: "https://www.tiktok.com/upload",
+  tiktok: { name: "TikTok", upload: "https://www.tiktok.com/upload",
     steps: "On TikTok, choose the downloaded video and paste the caption." },
-  instagram: { name: "Instagram", icon: "instagram", upload: "https://www.instagram.com/",
+  instagram: { name: "Instagram", upload: "https://www.instagram.com/",
     steps: "On Instagram, click Create, choose the downloaded video and paste the caption." },
 };
 
 export default function AppPostPanel({ app, clip, clipNumber, post, state, downloads, flush }) {
-  const { name, icon, upload, steps } = APPS[app];
+  const { name, upload, steps } = APPS[app];
   const [status, setStatus] = useState(null);   // null | "working" | "done" | { error }
 
   async function prepare() {
@@ -32,19 +30,15 @@ export default function AppPostPanel({ app, clip, clipNumber, post, state, downl
   }
 
   return (
-    <div className="export-publish-row">
-      <h3 className="export-social-title"><Icon name={icon} /> {name}</h3>
-      <div className="export-publish-controls">
-        <Button size="sm" variant="primary" onClick={prepare} disabled={!state || status === "working" || downloads.working}>
-          {status === "working" ? <><Spinner size={14} label="Rendering" /> Getting it ready…</> : `Post to ${name}`}
-        </Button>
-      </div>
+    <PublishTile platform={app} name={name} action={`Post to ${name}`} onClick={prepare}
+      disabled={!state || status === "working" || downloads.working} done={!!status?.done}
+      busy={status === "working" ? "Getting it ready…" : null}>
       {status?.done && (
         <p className="export-upload-status" role="status">
           Video downloaded{status.copied ? " and caption copied" : ""}. {steps}
         </p>
       )}
       {status?.error && <p className="export-upload-status failed" role="alert">{status.error}</p>}
-    </div>
+    </PublishTile>
   );
 }

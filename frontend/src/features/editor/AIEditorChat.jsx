@@ -3,13 +3,6 @@ import Mascot from '../../components/Mascot';
 import { DEMO_EDIT_PROMPT } from '../../demo';
 import './AIEditorChat.css';
 
-// Three quick starts; anything else, the person just types
-const suggestions = [
-  { label: 'Edit this clip', prompt: 'Edit this clip' },
-  { label: 'Music edit', prompt: 'Make a music edit: pick the best song from the library, cut on the beat and show the lyrics' },
-  { label: 'Undo last edit', prompt: 'Undo your last edit' },
-];
-
 // The storyboard OpenAI proposed: nothing renders until "Render". Notes go through the chat box.
 function Storyboard({ board, cues, onSend, disabled }) {
   return <section className="ai-storyboard" aria-label="Storyboard">
@@ -33,15 +26,15 @@ function Storyboard({ board, cues, onSend, disabled }) {
   </section>;
 }
 
-export default function AIEditorChat({ messages, onSend, onClear, disabled, typing, result, cues, job, aiEdit, demo }) {
+export default function AIEditorChat({ messages, onSend, disabled, typing, result, cues, job, aiEdit, demo }) {
   const placeholder = job
     ? 'Working on the edit. You can ask for changes when it finishes…'
     : typing ? 'Starting…' : aiEdit ? 'Ask for a change to this edit…' : 'Type “edit this clip”, or describe the edit you want…';
   return <div className="ai-editor-chat">
     <ChatBox title="Cassie" subtitle="Your editing buddy. Tell me the vibe, and I'll cut, caption and score your clip."
-      avatar={<Mascot variant="full" size={118} director="sit" />}
+      avatar={<Mascot variant="full" size={150} director="sit" />}
       messages={messages} onSend={onSend} disabled={disabled} typing={typing}
-      quickActions={suggestions} placeholder={placeholder} prefill={demo && !aiEdit ? DEMO_EDIT_PROMPT : undefined} />
+      placeholder={placeholder} prefill={demo && !aiEdit ? DEMO_EDIT_PROMPT : undefined} />
     {/* While the edit renders: a small glass tube filling with water, bubbles rising in it */}
     {job && <section className="ai-edit-loading" role="progressbar" aria-label="Cassie is editing"
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((job.progress || 0) * 100)}>
@@ -53,8 +46,5 @@ export default function AIEditorChat({ messages, onSend, onClear, disabled, typi
       <small>Cassie is editing…</small>
     </section>}
     {result?.storyboard && <Storyboard board={result.storyboard} cues={cues} onSend={onSend} disabled={disabled} />}
-    {onClear && <button type="button" className="editor-choice ai-editor-clear" onClick={onClear} disabled={typing || !messages.length}>
-      Clear chat history
-    </button>}
   </div>;
 }

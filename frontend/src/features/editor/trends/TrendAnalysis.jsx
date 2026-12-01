@@ -17,6 +17,7 @@ import { EditVideo, ReferenceVideo } from './TrendVideos';
 import { AudioChart, PacingChart, ShotTimeline } from './TrendCharts';
 import { ChangePreview } from './TrendReview';
 import TrendSections from './TrendSections';
+import TrendControls, { TOPICS } from './TrendControls';
 import usePreview from './usePreview';
 import { clock, countWhere, editCues, editFindings, kept, measuredVideo, musicSpans, range, secs } from './trendMetrics';
 import { useReveal, useSimpleMotion } from './motion';
@@ -24,12 +25,6 @@ import './TrendAnalysis.css';
 import WaterFlow from '../../../components/WaterFlow';
 import { setSeaDepth } from '../../../components/seaDepth';
 
-// What kind of video this is. Each choice searches YouTube Shorts for that kind (the searches live in the backend).
-const TOPICS = [
-  ['podcast / interview', 'Podcast / interview'], ['travel vlog', 'Travel vlog'], ['comedy / skit', 'Comedy / skit'],
-  ['talking head / explainer', 'Talking head / explainer'], ['food / cooking', 'Food / cooking'],
-  ['fitness / lifestyle', 'Fitness / lifestyle'], ['gaming', 'Gaming'], ['tech / product review', 'Tech / product review'],
-];
 const DEFAULT_GOAL = 'Help me improve this clip’s editing.';
 const EDIT_COLOR = 'var(--ta-edit)';
 const REF_COLORS = ['var(--ta-ref)', 'var(--ta-ref-2)', 'var(--ta-ref-3)', 'var(--ta-ref-4)'];
@@ -89,8 +84,7 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
   const editVideo = useRef(null), refVideo = useRef(null);
   const [record, setRecord] = useState(null), [previous, setPrevious] = useState(null);
   const [error, setError] = useState(''), [starting, setStarting] = useState(false);
-  const [topic, setTopic] = useState(''), [choice, setChoice] = useState(''), [links, setLinks] = useState([]), [linkDraft, setLinkDraft] = useState('');
-  const [adding, setAdding] = useState(false), [linkError, setLinkError] = useState('');
+  const [topic, setTopic] = useState(''), [choice, setChoice] = useState(''), [links, setLinks] = useState([]);
   const [active, setActive] = useState(0);
   const [audio, setAudio] = useState('edit'); // whose sound is on
   const [accepted, setAccepted] = useState([]);
@@ -237,15 +231,6 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
     review.close();
   }
 
-  // ---------- add reference ----------
-  function addLink(e) {
-    e.preventDefault();
-    const value = linkDraft.trim();
-    if (!/(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|shorts\/|embed\/|live\/))[\w-]{11}/.test(value)) { setLinkError('Paste a YouTube video or Shorts link.'); return; }
-    if (links.length >= 3) { setLinkError('You can add up to 3 references.'); return; }
-    setLinks(l => (l.includes(value) ? l : [...l, value])); setLinkDraft(''); setLinkError(''); setAdding(false);
-  }
-
   const timelineRows = [
     { id: 'edit', label: 'Your edit', color: EDIT_COLOR, cuts: editM?.cuts ?? null, span: editM?.span ?? duration, onSeek: seekEdit },
     ...examples.map((r, i) => ({ id: r.id, label: `Ref ${i + 1}`, color: REF_COLORS[i % 4], cuts: refMs[i]?.cuts ?? null, span: refMs[i]?.span ?? 0,
@@ -390,44 +375,20 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
       <button type="button" className="btn btn-small" onClick={onClose} aria-label="Close trend analysis"><Icon name="close" /> Close</button>
     </div>
     <div className="ta-scroll" ref={scrollRef}>
-      <header className="ta-hero ta-hero-compact">
+      <header className="ta-hero">
         <WaterFlow within deep />
         <div className="ta-hero-copy">
           <h1 id="ta-title">Your edit vs. <span>what’s trending</span></h1>
-        <form className="ta-controls" onSubmit={e => { e.preventDefault(); analyze(); }}>
-          <label className="ta-field"><span>Edited video</span>
-            <select value={`${clip.job_id}:${clip.clip_index}`} onChange={e => onSelectClip?.(clips.find(x => `${x.job_id}:${x.clip_index}` === e.target.value))} disabled={!onSelectClip || clips.length < 2}>
-              {(clips.length ? clips : [clip]).map((x, i) => <option key={`${x.job_id}:${x.clip_index}`} value={`${x.job_id}:${x.clip_index}`}>{i + 1}. {x.title || 'Clip'}</option>)}
-            </select></label>
-          <label className="ta-field ta-field-grow"><span>Type of video</span>
-            <select value={choice} onChange={e => setChoice(e.target.value)}>
-              <option value="">Detect from my clip</option>
-              {TOPICS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-              <option value="other">Other…</option>
-            </select></label>
-          {choice === 'other' && <label className="ta-field ta-field-grow"><span>What to search for</span>
-            <input value={topic} onChange={e => setTopic(e.target.value)} maxLength={160} placeholder="e.g. street food tour, wedding speech" /></label>}
-          <div className="ta-control-actions">
-            <button type="button" className="btn btn-small" onClick={() => setAdding(a => !a)} aria-expanded={adding}><Icon name="plus" /> Add Reference</button>
-            <button type="submit" className="btn btn-small btn-primary" disabled={running || !state}><Icon name="sparkles" /> {running ? 'Analyzing…' : finished ? 'Analyze again' : 'Analyze'}</button>
-          </div>
-        </form>
-        {adding && <form className="ta-add" onSubmit={addLink}>
-          <label htmlFor="ta-link">Paste a YouTube link</label>
-          <div><input id="ta-link" value={linkDraft} onChange={e => setLinkDraft(e.target.value)} placeholder="https://youtube.com/shorts/…" autoFocus />
-            <button type="submit" className="btn btn-small">Add</button></div>
-          {linkError && <small role="alert" className="ta-error">{linkError}</small>}
-          <small className="ta-muted"><Icon name="alert" /> Uploading a reference file isn’t available yet — links only.</small>
-        </form>}
-        {links.length > 0 && <ul className="ta-chips" aria-label="References you added">{links.map(l => <li key={l}>{l.replace(/^https?:\/\/(www\.)?/, '').slice(0, 38)}
-          <button type="button" aria-label={`Remove ${l}`} onClick={() => setLinks(x => x.filter(y => y !== l))}><Icon name="close" /></button></li>)}
-          <li className="ta-muted">Used on the next Analyze</li></ul>}
+          <TrendControls clip={clip} clips={clips} onSelectClip={onSelectClip}
+            choice={choice} onChoice={setChoice} topic={topic} onTopic={setTopic} links={links} onLinks={setLinks}
+            running={running} finished={finished} canAnalyze={Boolean(state)} onAnalyze={() => analyze()} />
         </div>
+        {/* A short status only; the summary of what was found is the guide's first note below */}
         <Guide big live tone={problem && !running ? 'warn' : 'info'}>
           {running ? <>I’m on it. {record?.message || 'Starting…'}</>
             : problem ? <>That didn’t work, but your clip is safe. {problem}</>
-            : finished ? <>All done! I found {examples.length ? `${examples.length} popular video${examples.length === 1 ? '' : 's'} like yours` : 'no popular videos like yours this time'} and compared them with your edit. Scroll down, I’ll walk you through it.</>
-            : <>Hi, I’m your Cascade guide! Pick the type of video and press Analyze. I’ll find popular videos like yours, compare them with your edit, and show you how to improve it.</>}
+            : finished ? <>All done! Scroll down and I’ll walk you through it.</>
+            : <>Pick the type of video and press Analyze. I’ll compare your edit with popular videos like it.</>}
         </Guide>
       </header>
       <main className="ta-main">{status}{body}</main>

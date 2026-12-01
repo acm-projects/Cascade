@@ -1,4 +1,4 @@
-// "3. Configure export" for downloads: a preset card row, then the details.
+// "Configure export" for downloads: a preset card row, then the details.
 // The presets are shortcuts for the resolution the server renders at (backend/editor_backend.py):
 // "original" keeps the source size, "1080p" / "720p" shrink the short side. Videos are MP4, audio clips MP3.
 //   settings - { resolution, includeCaptions }      onChange(settings)

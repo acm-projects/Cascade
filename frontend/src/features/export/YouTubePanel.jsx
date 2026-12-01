@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import useApi from "../../api/useApi";
-import Button from "../../components/ui/Button";
 import Spinner from "../../components/ui/Spinner";
 import { useToast } from "../../components/ui/ToastContext";
-import Icon from "../../components/ui/Icon";
+import PublishTile from "./PublishTile";
 import { connectAndWait } from "./connectAndWait";
 
 const WORKING = ["Rendering", "Uploading", "Processing", "Verifying"];
@@ -18,7 +17,7 @@ function YouTubePanel({ projectId, clip, post, state }) {
   const api = useApi();
   const toast = useToast();
   const [connection, setConnection] = useState(null); // { connected, channel } or { error }
-  const [privacy, setPrivacy] = useState("public");
+  const privacy = "public";   // videos always go up as Public
   const [upload, setUpload] = useState(null);         // { status, url?, error? }
   const [busy, setBusy] = useState(null);             // null | "connect" | "publish"
   const submission = useRef(null);
@@ -95,31 +94,20 @@ function YouTubePanel({ projectId, clip, post, state }) {
   if (busy === "connect") label = "Waiting for Google sign-in…";
   if (busy === "publish") label = "Starting upload…";
 
+  const ready = connection && !connection.error;
   return (
-    <div className="export-publish-row">
-      <h3 className="export-social-title"><Icon name="youtube" /> YouTube</h3>
-      {!connection ? <Spinner label="Checking YouTube" />
-        : connection.error ? <p className="export-social-note">{connection.error.message}</p>
-          : <>
-            <div className="export-publish-controls">
-              <Button size="sm" variant="primary" onClick={connectAndPublish} disabled={!!busy || working || !state || done}>
-                {busy && <Spinner size={14} label="Working" />} {label}
-              </Button>
-              <select aria-label="YouTube visibility" value={privacy} onChange={(e) => setPrivacy(e.target.value)} disabled={!!busy || working || done}>
-                <option value="private">Private</option>
-                <option value="unlisted">Unlisted</option>
-                <option value="public">Public</option>
-              </select>
-            </div>
-          </>}
+    <PublishTile platform="youtube" name="YouTube" action={label} onClick={connectAndPublish}
+      disabled={!ready || !!busy || working || !state || done} done={done}
+      busy={!connection ? "Checking…" : busy ? label : null}>
+      {connection?.error && <p className="export-social-note">{connection.error.message}</p>}
       {upload && upload.status !== "Ready" && (
         <p className={`export-upload-status${upload.status === "Failed" ? " failed" : ""}`} role="status">
-          {working && <Spinner size={14} label="Uploading" />} {upload.status}
+          {working && <Spinner size={12} label="Uploading" />} {upload.status}
           {upload.error && `: ${upload.error}`}
           {upload.url && <> · <a href={upload.url} target="_blank" rel="noreferrer">Open on YouTube</a></>}
         </p>
       )}
-    </div>
+    </PublishTile>
   );
 }
 

@@ -1,8 +1,19 @@
-/* Full-width strip under the TopNav, lined up with its edges */
+/* Under the TopNav, lined up with its edges: two separate bars (session controls left, clip picks right),
+   each sized to what it holds, with no empty strip between them */
 .session-bar {
   display: flex;
-  align-items: center;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 14px;
   margin: 4px calc(24 * var(--u)) 0;
+}
+
+.session-bar-main,
+.session-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
   padding: 6px 12px;
   border-radius: var(--radius-lg);
   background: var(--wood-cream);
@@ -25,15 +36,6 @@
   background: color-mix(in srgb, var(--color-wood-dark) 10%, transparent);
 }
 
-.session-bar-label {
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  opacity: 0.65;
-}
-
 .session-bar-name {
   font-family: var(--font-heading);
   font-weight: 600;
@@ -42,10 +44,8 @@
 
 /* Right side: "2 of 6 picked" + Go to Editor */
 .session-bar-actions {
-  display: flex;
-  align-items: center;
+  flex: none;
   gap: 12px;
-  margin-left: auto;
   font-family: var(--font-ui);
   font-weight: 700;
   font-size: 14px;
@@ -72,10 +72,6 @@
 }
 .session-bar-go {
   white-space: nowrap;
-}
-
-.session-bar {
-  gap: 8px;
 }
 
 .session-bar-select {

@@ -10,7 +10,7 @@ import { VIDEO_ACCEPT, isVideoFile } from "../../utils/media";
 //   onUploaded({ job_id, clip_index, ... }) - called once the clip is ready to edit
 //   className, label - how the button looks
 //   beforeUpload() - optional: save the clip you're on first (may throw to cancel)
-function UploadClipButton({ projectId, onUploaded, beforeUpload, className = "btn btn-small", label = "Upload a clip" }) {
+function UploadClipButton({ projectId, onUploaded, beforeUpload, className = "btn btn-small", label = "Upload a clip", iconOnly = false }) {
   const api = useApi();
   const toast = useToast();
   const input = useRef(null);
@@ -39,8 +39,10 @@ function UploadClipButton({ projectId, onUploaded, beforeUpload, className = "bt
   return (
     <>
       <button type="button" className={className} disabled={busy} onClick={() => input.current.click()}
-        title="Add your own video to edit (no AI picking needed)">
-        {busy ? <><Spinner size={14} label="Uploading" /> Uploading…</> : <><Icon name="plus" /> {label}</>}
+        title="Add your own video to edit (no AI picking needed)" aria-label={iconOnly ? label : undefined}>
+        {/* iconOnly: just the "+" (the words are still read out and shown on hover) */}
+        {busy ? <><Spinner size={14} label="Uploading" />{!iconOnly && " Uploading…"}</>
+          : <><Icon name="plus" />{!iconOnly && ` ${label}`}</>}
       </button>
       <input ref={input} type="file" accept={VIDEO_ACCEPT} hidden onChange={(e) => upload(e.target.files[0])} />
     </>

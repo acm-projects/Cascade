@@ -12,10 +12,11 @@
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-/* Chat column (320px) + canvas (everything else) */
+/* Chat column (--studio-chat-w) + canvas (everything else) */
+.studio { --studio-chat-w: 360px; }
 .studio-body {
   display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-columns: var(--studio-chat-w) minmax(0, 1fr);
   gap: 18px;
   min-height: 0;
   padding: 18px calc(24 * var(--u)) 26px;
@@ -127,16 +128,16 @@
 }
 .studio .chat-panel-header p,
 .studio .chat-panel-hint { font-size: 12px; line-height: 1.5; }
-.studio .session-bar {
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 20px 0;
-  padding: 10px 14px;
-  border: var(--panel-border);
-  border-radius: 14px;
-  background: var(--panel-bg);
-  box-shadow: none;
+/* Both bars line up with the page: left edges with the chat, right edges with each other */
+.studio > .topnav { margin: 16px 20px 0; }
+.studio .session-bar { margin: 12px 20px 0; }
+@media (min-width: 761px) {
+  /* the left halves are exactly as wide as the chat under them */
+  .studio .session-bar-main { flex: 0 0 var(--studio-chat-w); width: var(--studio-chat-w); flex-wrap: nowrap; }
+  .studio .session-bar-actions { flex-wrap: nowrap; }
 }
+.studio .session-bar-main,
+.studio .session-bar-actions { flex-wrap: wrap; padding: 10px 14px; }
 .studio .session-bar-picker { min-width: 0; padding: 0; }
 .studio .session-bar-select {
   min-width: 0;
@@ -151,8 +152,10 @@
 .studio .session-bar-actions .btn-primary { font-weight: 600; }
 @media (max-width: 760px) {
   .studio { height: auto; min-height: 100dvh; overflow: visible; }
-  .studio .session-bar { margin: 14px 14px 0; }
-  .studio .session-bar-actions { width: 100%; margin-left: 0; }
+  .studio > .topnav { margin: 14px 14px 0; }
+  .studio .session-bar { flex-wrap: wrap; margin: 14px 14px 0; }
+  .studio .session-bar-main,
+  .studio .session-bar-actions { flex: 1 1 100%; }
   .studio .session-bar-select { max-width: 180px; }
   .studio-body { grid-template-columns: minmax(0, 1fr); padding: 14px; }
   .studio .chat-panel { height: 420px; }
@@ -160,12 +163,10 @@
 }
 
 /* Projects' jungle headings and raised cream controls in the Studio workspace. */
-.studio .session-bar {
+.studio .session-bar-main,
+.studio .session-bar-actions {
   padding: 12px 16px;
   gap: 12px;
-  border: 0;
-  background: color-mix(in srgb, var(--color-cream-card) 92%, transparent);
-  box-shadow: var(--shadow-soft);
 }
 .studio-workspace-title {
   flex-shrink: 0;
@@ -180,7 +181,6 @@
   gap: 8px;
   border-radius: 0;
 }
-.studio .session-bar-label { font-size: 10px; }
 .studio .session-bar-select {
   border: 1px solid color-mix(in srgb, var(--color-wood-dark) 40%, transparent);
   border-radius: 8px;
@@ -221,18 +221,31 @@
   padding-bottom: 12px;
   border-bottom: 1px solid color-mix(in srgb, var(--color-wood-dark) 20%, transparent);
 }
+.studio .chat-panel-header { gap: 2px; }
+.studio .chat-panel-figure { margin-right: 0; }   /* Cassie close to her name */
 .studio .chat-panel-header h2 {
+  margin: 0 0 4px;
   font-family: var(--font-title);
-  font-size: 26px;
+  font-size: 34px;
   font-weight: 400;
+  line-height: 1.05;
+}
+.studio .chat-panel-header p {
+  white-space: nowrap;   /* one line */
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  opacity: .8;
 }
 .studio .chat-panel-input { border-width: 2px; background: color-mix(in srgb, var(--color-cream-card) 40%, white); }
+/* Send: a round leaf button (after the shared button look above, which gives it 10px corners) */
+.studio .chat-panel-send { border-radius: 50%; }
 .studio .chat-bubble-user { background: color-mix(in srgb, var(--color-leaf) 24%, var(--color-cream-card)); }
 @media (max-width: 760px) {
-  .studio .session-bar { gap: 10px; padding: 14px; }
+  .studio .session-bar-main,
+  .studio .session-bar-actions { gap: 10px; padding: 14px; }
   .studio-workspace-title { width: 100%; font-size: 30px; }
   .studio .session-bar-picker { padding-left: 0; border-left: 0; }
-  .studio .session-bar-actions { padding-top: 8px; }
 }
 
 /* The island is the page's background: the 3D world fills the whole window behind everything, and the top bar,
@@ -249,6 +262,10 @@
     position: relative;
     z-index: 1;
   }
+  /* the gap between the session bar's two halves is open water: clicks there reach the island */
+  .studio-island-page > .session-bar { pointer-events: none; }
+  .studio-island-page .session-bar-main,
+  .studio-island-page .session-bar-actions { pointer-events: auto; }
   .studio-island-page .studio-body { pointer-events: none; }
   .studio-island-page .chat-panel { pointer-events: auto; }
   .studio-island-page .studio-canvas-frame {
@@ -261,15 +278,17 @@
     pointer-events: auto;
   }
   /* the "Drag to turn" hint sits just right of the chat instead of under it */
-  .studio-island-page .studio-world-hint { left: calc(20px + 320px + 24px); }
+  .studio-island-page .studio-world-hint { left: calc(20px + var(--studio-chat-w) + 24px); }
 }
 
 /* Glass bubble panels, like the New Project pop-up (theme.css --panel-bg): the chat panel and the session bar */
 .studio .chat-panel,
-.studio .session-bar {
+.studio .session-bar-main,
+.studio .session-bar-actions {
   border: var(--panel-border);
   background: var(--panel-bg);
   box-shadow: var(--panel-edge);
 }
 .studio .chat-panel { border-radius: 24px; }
-.studio .session-bar { border-radius: 20px; }
+.studio .session-bar-main,
+.studio .session-bar-actions { border-radius: 20px; }

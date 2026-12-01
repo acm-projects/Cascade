@@ -150,7 +150,7 @@ function EditorPage() {
         </button>
       ))}
       <UploadClipButton projectId={projectId} onUploaded={addOwnClip} beforeUpload={saveCurrent}
-        className="er-clip-tab er-clip-tab-upload" label="Upload clip" />
+        className="er-clip-tab er-clip-tab-upload" label="Upload clip" iconOnly={layout === "split"} />
       {combineButton("er-clip-tab", layout === "split")}
     </div>
   );

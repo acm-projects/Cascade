@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./ChatPanel.css";
 import leafCream from "../../assets/icons/leaf-cream.svg";
 import Mascot from "../../components/Mascot";
@@ -22,6 +22,26 @@ function ChatPanel({ messages, onSend, disabled = false, text: controlledText, o
   const setText = onTextChange ?? setOwnText;
   const [countError, setCountError] = useState('');
   const listRef = useRef(null);
+  const inputRef = useRef(null);
+  // The prompt box is a pill with the send button inside it. One line: the text and the button side by side.
+  // Longer: the box grows (up to a limit, then scrolls) and the button drops to its own row at the bottom right.
+  const [multiline, setMultiline] = useState(false);
+  const wrapLength = useRef(0);   // how long the text was when it went multi-line (so it doesn't flip back and forth)
+  useLayoutEffect(() => {
+    const box = inputRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    const style = getComputedStyle(box);
+    const oneLine = parseFloat(style.lineHeight) + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+    const overflows = box.scrollHeight > oneLine + 2;
+    if (!multiline && text && (overflows || text.includes("\n"))) {
+      wrapLength.current = text.length;
+      setMultiline(true);
+    } else if (multiline && (!text || (!text.includes("\n") && text.length < wrapLength.current))) {
+      setMultiline(false);
+    }
+    box.style.height = `${Math.min(box.scrollHeight, 168)}px`;
+  }, [text, multiline]);
   const promptRefs = useRef(new Map());
   const lastMessageId = messages.at(-1)?.id;
 
@@ -63,10 +83,10 @@ function ChatPanel({ messages, onSend, disabled = false, text: controlledText, o
   return (
     <section className="chat-panel wood-panel" aria-label="AI assistant chat">
       <header className="chat-panel-header">
-        <span className="chat-panel-figure"><Mascot variant="full" size={96} director="detective" /></span>
+        <span className="chat-panel-figure"><Mascot variant="full" size={124} director="detective" /></span>
         <div>
           <h2>Cassie</h2>
-          <p>Tell me what to find and how many clips you want.</p>
+          <p>Tell me what clips to find.</p>
         </div>
       </header>
 
@@ -105,20 +125,21 @@ function ChatPanel({ messages, onSend, disabled = false, text: controlledText, o
 
       <form className="chat-panel-form" onSubmit={(e) => { e.preventDefault(); send(); }}>
         {chips}
-        <textarea
-          className="chat-panel-input"
-          rows={3}
-          placeholder="e.g. Find 10 funny clips…"
-          aria-label="Prompt"
-          value={text}
-          onFocus={() => { if (prefill && !text.trim() && !disabled) setText(prefill); }}   // the demo's prompt
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={handleKeyDown}
-        />
-        <div className="chat-panel-row">
-          <button type="submit" className="btn btn-primary btn-small chat-panel-send" disabled={disabled || !text.trim()}>
+        <div className={`chat-panel-row${multiline ? " is-multiline" : ""}`}>
+          <textarea
+            ref={inputRef}
+            className="chat-panel-input"
+            rows={1}
+            placeholder="e.g. Find 10 funny clips…"
+            aria-label="Prompt"
+            value={text}
+            onFocus={() => { if (prefill && !text.trim() && !disabled) setText(prefill); }}   // the demo's prompt
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={handleKeyDown}
+          />
+          {/* Just the leaf, in a round button inside the box */}
+          <button type="submit" className="chat-panel-send" aria-label="Send" title="Send" disabled={disabled || !text.trim()}>
             <img src={leafCream} alt="" />
-            Send
           </button>
         </div>
         {note && <p className="chat-panel-note">{note}</p>}

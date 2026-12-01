@@ -143,15 +143,6 @@ export default function ClipWorkspace({ projectId, clip, sidebar, layout, clipTa
     }
   }
 
-  // Clears the conversation only; edits already applied to the clip stay (Undo still works).
-  function clearChat() {
-    if (!window.confirm("Clear this clip's AI Editor chat history? Your edits stay applied.")) return;
-    draft.setChat([]);
-    setChatChanges({});
-    setChatNote(null);
-    setEditorResult(null);
-  }
-
   const chatMessages = draft.chat.map((message, index) => ({ ...message, changes: chatChanges[index] }));
   if (chatNote) chatMessages.push({ role: "system", text: chatNote });
 
@@ -221,7 +212,7 @@ export default function ClipWorkspace({ projectId, clip, sidebar, layout, clipTa
   ) : activeTab === "Music" ? (
     <MusicControls projectId={projectId} clip={clip} state={state} duration={info.duration} change={change} demo={demoClip} />
   ) : (
-    <AIEditorChat messages={chatMessages} onSend={sendChat} onClear={clearChat} disabled={thinking || jobRunning} typing={thinking}
+    <AIEditorChat messages={chatMessages} onSend={sendChat} disabled={thinking || jobRunning} typing={thinking}
       clip={clip} result={editorResult} status={aiStatus} cues={info?.cues} job={jobRunning ? aiJob : null} aiEdit={state.ai_edit} demo={!!info?.demo}
       onUseTimeline={() => change(s => ({ ...s, ai_edit: null }))} />
   );

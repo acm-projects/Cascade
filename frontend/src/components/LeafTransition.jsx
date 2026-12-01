@@ -30,7 +30,8 @@ const MAX_WAIT_MS = 2000;   // never keep someone waiting on the next page's cod
 // The dolphins: fade in, at least / at most hold, fade out. "least" only stops a quick page from flashing the
 // dolphins for a split second; the real wait is the next page's data, which starts loading on the click (prefetchPage).
 const FALLS = { cover: 250, reveal: 300, least: 250, most: 2400 };
-const STUDIO_TO_EDITOR_MS = 3000;   // the whole dolphin change from AI Studio to the Editor   // 250 + at most 2400 + 300: under 3 s, always
+const STUDIO_TO_EDITOR_MS = 3000;        // the shortest dolphin change from AI Studio to the Editor
+const STUDIO_TO_EDITOR_MOST_MS = 90000;  // ...which waits for the Editor to be ready, but never longer than this
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -95,10 +96,13 @@ function LeafTransition({ children }) {
       await Promise.all([wait(FALLS.cover), Promise.race([Promise.resolve(ready).catch(() => {}), wait(FALLS.cover)])]);
       setPhase("hold");
       navigate(to, { state });
-      // AI Studio -> Editor: always exactly 3 s of dolphins, then straight into the Editor (its clip is ready by then)
+      // AI Studio -> Editor: at least 3 s of dolphins, and they stay until the Editor really is ready (joining the
+      // picked clips can take longer), so it's one loading screen straight into the finished Editor, never the
+      // Editor's own loader and top bar showing up halfway. A long safety limit keeps it from ever getting stuck.
       const fromStudio = shownLocation.pathname.includes("/studio") && to.endsWith("/editor");
       const least = fromStudio ? STUDIO_TO_EDITOR_MS - FALLS.cover - FALLS.reveal : FALLS.least;
-      await Promise.all([Promise.race([pageReady, wait(Math.max(least, FALLS.most))]), wait(least)]);
+      const most = fromStudio ? STUDIO_TO_EDITOR_MOST_MS : FALLS.most;
+      await Promise.all([Promise.race([pageReady, wait(Math.max(least, most))]), wait(least)]);
       window.removeEventListener(PAGE_READY, onReady);
       setPhase("reveal");
       await wait(FALLS.reveal);

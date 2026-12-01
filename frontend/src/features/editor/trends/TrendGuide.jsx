@@ -6,7 +6,7 @@ import Cassie from '../../../components/Cassie';
 //   className - extra classes (e.g. spacing)
 export default function Guide({ children, big = false, tone = 'info', live = false, className = '' }) {
   return <div className={`ta-guide${big ? ' ta-guide-big' : ''} ta-guide-${tone} ${className}`}>
-    <span className="ta-guide-mascot">{big ? <Mascot variant="full" size={170} /> : <span className="ta-guide-avatar"><Cassie variant="head" size={44} /></span>}</span>
+    <span className="ta-guide-mascot">{big ? <Mascot variant="full" size={132} /> : <span className="ta-guide-avatar"><Cassie variant="head" size={44} /></span>}</span>
     <p className="ta-bubble" role={live ? 'status' : undefined}>{children}</p>
   </div>;
 }
