@@ -6,6 +6,7 @@ import EmptyState from "../components/ui/EmptyState";
 import DolphinLoader from "../components/DolphinLoader";
 import { useToast } from "../components/ui/ToastContext";
 import useApi from "../api/useApi";
+import { combineKey, editorFirstClip, indexKey, projectKey, take } from "../api/prefetch";
 import { formatTime } from "../utils/time";
 import { clipKey, combinable, flattenClips, clipSeconds } from "../features/editor/clips";
 import Icon from "../components/ui/Icon";
@@ -44,14 +45,15 @@ function EditorPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.getEditorIndex(projectId, { selectedOnly: true }), api.getProject(projectId)])
+    // (already on the way when you came here with a page change: see api/prefetch.js)
+    Promise.all([take(indexKey(projectId)) ?? api.getEditorIndex(projectId, { selectedOnly: true }),
+      take(projectKey(projectId)) ?? api.getProject(projectId)])
       .then(([index, project]) => {
         if (!active) return;
-        const list = flattenClips(index);
-        setClips(list);
+        setClips(flattenClips(index));
         setProjectName(project.name);
-        const first = index.selection && list.find((clip) => clipKey(clip) === clipKey(index.selection));
-        setCurrentKey(first ? clipKey(first) : list[0] && clipKey(list[0]));
+        const first = editorFirstClip(index);
+        setCurrentKey(first && clipKey(first));
       })
       .catch((err) => active && setError(err));
     return () => {
@@ -68,15 +70,16 @@ function EditorPage() {
   const saveCurrent = () => flushCurrent.current?.();
 
   // Multi-clip editing: join the chosen clips into one new clip and open it
-  const combine = useCallback(async (chosen) => {
+  // started: the same join already on its way (prefetch.js starts it on the click from AI Studio)
+  const combine = useCallback(async (chosen, started) => {
     setCombining(true);
     try {
       await flushCurrent.current?.();
-      const made = await api.combineClips(projectId, chosen);
-      const list = flattenClips(await api.getEditorIndex(projectId, { selectedOnly: true }));
+      const made = await (started ?? api.combineClips(projectId, chosen));
+      const list = flattenClips(await ((started && take(indexKey(projectId))) ?? api.getEditorIndex(projectId, { selectedOnly: true })));
       setClips(list);
       setCurrentKey(clipKey(made));
-      toast.show(`Combined ${made.parts} clips into one edit (${formatTime(made.duration)}). Ask the AI Editor to edit it.`);
+      if (!made.edited) toast.show(`Combined ${made.parts} clips into one edit (${formatTime(made.duration)}). Ask the AI Editor to edit it.`);
     } catch (err) {
       toast.show(`Couldn't combine the clips: ${err.message}`, "error");
       throw err;
@@ -91,8 +94,8 @@ function EditorPage() {
     autoCombine.current = false;
     navigate(location.pathname, { replace: true, state: null });
     const parts = combinable(clips);
-    if (parts.length >= 2) combine(parts).catch(() => {}).finally(() => setAutoCombining(false));
-  }, [clips, combine, navigate, location.pathname]);
+    if (parts.length >= 2) combine(parts, take(combineKey(projectId))).catch(() => {}).finally(() => setAutoCombining(false));
+  }, [clips, combine, navigate, location.pathname, projectId]);
   const combineButton = (className, compact) => <CombineClips key={clips?.length} clips={clips} onCombine={combine} busy={combining} className={className} compact={compact} />;
 
   const current = clips?.find((clip) => clipKey(clip) === currentKey);
@@ -158,7 +161,8 @@ function EditorPage() {
   } else if (!clips) {
     body = <div className="editor-loading"><DolphinLoader label="Loading your clips" /></div>;
   } else if (autoCombining && combinable(clips).length >= 2) {
-    body = <div className="editor-loading"><DolphinLoader label="Combining your clips" /></div>;
+    // (covered by the page change from AI Studio, which lifts once this is done: normally never seen)
+    body = <div className="editor-loading"><DolphinLoader label="Opening the Editor" /></div>;
   } else if (!hasClips) {
     body = (
       <div className="editor-empty-choices">

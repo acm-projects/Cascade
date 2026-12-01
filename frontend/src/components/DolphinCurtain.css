@@ -23,9 +23,9 @@
 
 .dolphin-curtain > * { position: relative; }
 
-.dolphin-curtain.is-cover { animation: dolphin-curtain-in 350ms ease-out forwards; }
+.dolphin-curtain.is-cover { animation: dolphin-curtain-in 250ms ease-out forwards; }
 .dolphin-curtain.is-hold { opacity: 1; }
-.dolphin-curtain.is-reveal { animation: dolphin-curtain-out 450ms ease-in forwards; }
+.dolphin-curtain.is-reveal { animation: dolphin-curtain-out 300ms ease-in forwards; }
 
 @keyframes dolphin-curtain-in {
   from { opacity: 0; }

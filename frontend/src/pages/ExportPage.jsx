@@ -9,6 +9,7 @@ import Spinner from "../components/ui/Spinner";
 import DolphinLoader from "../components/DolphinLoader";
 import { useToast } from "../components/ui/ToastContext";
 import useApi from "../api/useApi";
+import { exportFirstClip, indexKey, projectKey, take } from "../api/prefetch";
 import { formatTime } from "../utils/time";
 import { clipKey, flattenClips, clipSeconds } from "../features/editor/clips";
 import useClipDraft from "../features/editor/useClipDraft";
@@ -65,18 +66,19 @@ function ExportPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.getEditorIndex(projectId, { selectedOnly: true }), api.getProject(projectId)])
+    // (already on the way when you came here with a page change: see api/prefetch.js)
+    Promise.all([take(indexKey(projectId)) ?? api.getEditorIndex(projectId, { selectedOnly: true }),
+      take(projectKey(projectId)) ?? api.getProject(projectId)])
       .then(([index, project]) => {
         if (!active) return;
         const list = flattenClips(index);
         const shown = pickedClips(list, firstPicks.current);
+        const first = exportFirstClip(index, firstPicks.current);
         setAllClips(list);
         setProjectName(project.name);
-        setCurrentKey(shown[0] && clipKey(shown[0]));
+        setCurrentKey(first && clipKey(first));
         setInZip(shown.map(clipKey));
-        const demoEdit = shown.find((clip) => clip.demo && clip.edited_seconds);
-        if (demoEdit) {   // demo: straight to Publish online, on the finished edit
-          setCurrentKey(clipKey(demoEdit));
+        if (first?.demo && first.edited_seconds) {   // demo: straight to Publish online, on the finished edit
           setDestination("youtube"); setConfigured(true);
         }
       })

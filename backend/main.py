@@ -45,6 +45,8 @@ app.on_event("startup")(jobs.initialize_metadata)
 app.on_event("startup")(job_queue.resume)   # generation jobs a restart cut off run again
 app.on_event("startup")(resume_pending)
 app.on_event("startup")(source_backup.resume_pending)   # retry source backups a restart cut off
+from backend import demo as _demo
+app.on_event("startup")(_demo.warm_up)   # demo mode: Go to Editor is quick from the first click
 app.include_router(projects.router)
 app.include_router(settings.router)
 app.include_router(features.router)

@@ -1,5 +1,8 @@
 """Editor validation; extracted without changing media behavior."""
+import hashlib
 import json
+import os
+import tempfile
 import html
 import math
 import re
@@ -91,15 +94,38 @@ def details(jid, clip):
     return json.loads(cached_details(str(folder), jid, json.dumps(clip, sort_keys=True), revisions))
 
 
-@lru_cache(maxsize=128)
+# Probing a clip means downloading it from S3 first (1-3 s), and the answer never changes for the same clip,
+# so it's kept on disk too: opening a clip in the Editor or Export after a server restart doesn't probe it again.
+DETAILS_CACHE = Path(tempfile.gettempdir()) / 'cascade-clip-details'
+
+
+@lru_cache(maxsize=512)
 def cached_details(folder_key, jid, serialized, revisions):
+    name = hashlib.sha256(json.dumps([folder_key, jid, serialized, revisions]).encode()).hexdigest() + '.json'
+    try:
+        return (DETAILS_CACHE / name).read_text(encoding='utf-8')
+    except OSError:
+        pass
+    result = probe_details(jid, serialized)
+    if json.loads(result)['warning'] != 'Caption data is unavailable.':   # (maybe a passing S3 hiccup: try again next time)
+        try:
+            DETAILS_CACHE.mkdir(parents=True, exist_ok=True)
+            temporary = DETAILS_CACHE / (name + f'.{os.getpid()}.tmp')
+            temporary.write_text(result, encoding='utf-8')
+            os.replace(temporary, DETAILS_CACHE / name)
+        except OSError:
+            pass
+    return result
+
+
+def probe_details(jid, serialized):
     clip = json.loads(serialized)
     try:
         with media(jid, clip) as path:
             probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height', '-of', 'json', str(path)], capture_output=True, text=True, check=True, timeout=30)
             data = json.loads(probe.stdout)
-            duration = float(data['format']['duration'])
-            dimensions = next((s for s in data['streams'] if 'width' in s), {})
+        duration = float(data['format']['duration'])
+        dimensions = next((s for s in data['streams'] if 'width' in s), {})
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
         raise HTTPException(409, 'Clip duration could not be read. Check media and ffprobe availability.')
     if not math.isfinite(duration) or duration <= .05:

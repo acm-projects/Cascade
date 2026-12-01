@@ -290,10 +290,13 @@ class MetadataStore:
         finally:
             temporary.unlink(missing_ok=True)
 
-    def documents(self, pattern, user_id=None):
+    def documents(self, pattern, user_id=None, project_id=None):
+        """project_id: only records of that project (filtered by the database: one project's jobs, instead of
+        downloading every job of the account and throwing most away, which took ~1 s)."""
         if not self.database_url:
             rows = [(path, self.read(path)) for path in self.root.glob(pattern)]
-            return [(path, data) for path, data in rows if user_id is None or data.get('user_id') == user_id]
+            return [(path, data) for path, data in rows if (user_id is None or data.get('user_id') == user_id)
+                    and (project_id is None or data.get('project_id') == project_id)]
         # SQL narrows the prefix; the regex makes '*' match one path component only.
         prefix = pattern.split('*', 1)[0].replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
         regex = re.compile('^' + re.escape(pattern).replace(r'\*', '[^/]*') + '$')
@@ -303,6 +306,9 @@ class MetadataStore:
             if user_id is not None:
                 query += " AND payload->>'user_id' = %s"
                 args.append(user_id)
+            if project_id is not None:
+                query += " AND payload->>'project_id' = %s"
+                args.append(project_id)
             cur.execute(query, args)
             return [(self.root / key, data) for key, data in cur.fetchall() if regex.fullmatch(key)]
 

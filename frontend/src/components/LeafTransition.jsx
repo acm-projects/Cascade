@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from "react-router-dom";
 import "./LeafTransition.css";
 import { LeafTransitionContext, PAGE_READY } from "../context/leafTransitionValue";
 import DolphinCurtain from "./DolphinCurtain";
+import useApi from "../api/useApi";
+import { prefetchPage } from "../api/prefetch";
 
 // Page changes that feel like a camera moving through the world (like an isometric camera gliding across a model):
 //   "dive" (Landing -> Projects): the words fade, the camera glides and zooms down into the splash where the last
@@ -24,8 +26,11 @@ const MOVES = {
   rise: { camera: 1000, washFrom: 600, hold: 100, reveal: 800, color: "rise" },
   pond: { camera: 1500, washFrom: 950, hold: 100, reveal: 800, color: "dive" },
 };
-const MAX_WAIT_MS = 4000;   // never keep someone waiting on the next page longer than this
-const FALLS = { cover: 350, reveal: 450, least: 600, most: 8000 };   // the dolphins: fade in, at least / at most hold, fade out
+const MAX_WAIT_MS = 2000;   // never keep someone waiting on the next page's code longer than this (every move ends within 3 s)
+// The dolphins: fade in, at least / at most hold, fade out. "least" only stops a quick page from flashing the
+// dolphins for a split second; the real wait is the next page's data, which starts loading on the click (prefetchPage).
+const FALLS = { cover: 250, reveal: 300, least: 250, most: 2400 };
+const STUDIO_TO_EDITOR_MS = 3000;   // the whole dolphin change from AI Studio to the Editor   // 250 + at most 2400 + 300: under 3 s, always
 
 function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -58,6 +63,7 @@ export function Leaf({ color, preserveAspectRatio }) {
 // Wraps the pages. The wash of water lives here, above the pages, so it stays on screen while the page underneath changes.
 function LeafTransition({ children }) {
   const navigate = useNavigate();
+  const api = useApi();
   const [phase, setPhase] = useState("idle");   // idle -> cover (-> hold) -> reveal -> idle
   const [label, setLabel] = useState("");
   const [style, setStyle] = useState("push");
@@ -67,6 +73,7 @@ function LeafTransition({ children }) {
   // style: "push" (the default) or "dive" (from Landing). ready: an optional promise to wait for (the next page's code).
   const leafNavigate = useCallback(async (to, { state, ready, style: chosen = "push" } = {}) => {
     if (running.current) return;   // already on the way (a double click)
+    prefetchPage(api, to, state);   // the Editor's / Export's data starts loading now, while the screen is covered
 
     // People who turned off animations on their device just go to the page
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -85,10 +92,13 @@ function LeafTransition({ children }) {
       const pageReady = new Promise((resolve) => { settle = resolve; });
       const onReady = () => settle();
       window.addEventListener(PAGE_READY, onReady);
-      await Promise.all([wait(FALLS.cover), Promise.resolve(ready).catch(() => {})]);
+      await Promise.all([wait(FALLS.cover), Promise.race([Promise.resolve(ready).catch(() => {}), wait(FALLS.cover)])]);
       setPhase("hold");
       navigate(to, { state });
-      await Promise.all([Promise.race([pageReady, wait(FALLS.most)]), wait(FALLS.least)]);
+      // AI Studio -> Editor: always exactly 3 s of dolphins, then straight into the Editor (its clip is ready by then)
+      const fromStudio = shownLocation.pathname.includes("/studio") && to.endsWith("/editor");
+      const least = fromStudio ? STUDIO_TO_EDITOR_MS - FALLS.cover - FALLS.reveal : FALLS.least;
+      await Promise.all([Promise.race([pageReady, wait(Math.max(least, FALLS.most))]), wait(least)]);
       window.removeEventListener(PAGE_READY, onReady);
       setPhase("reveal");
       await wait(FALLS.reveal);
@@ -114,7 +124,7 @@ function LeafTransition({ children }) {
     await wait(move.reveal);
     setPhase("idle");
     running.current = false;
-  }, [navigate]);
+  }, [navigate, api, shownLocation.pathname]);
 
   const move = MOVES[style] ?? MOVES.push;
   return (

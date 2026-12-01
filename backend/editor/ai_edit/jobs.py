@@ -109,18 +109,7 @@ def _run_cinema(folder, pid, jid, index, user, clip, info, state, chat, message,
         try: demo_clip = demo.is_demo_clip(job_service.load_json(job_service.JOBS_DIR/jid/'owner.json'))
         except Exception: demo_clip = False
         if demo_clip and not state.ai_edit:   # demo mode: the finished hike edit
-            name = _next_version(folder)
-            out = folder/name; out.mkdir(parents=True, exist_ok=True)
-            plan, report = demo.edit(out, progress)
-            duration = preparation.probe(out/'edited.mp4')['duration']
-            project.save(out, plan, dict(report), 'openai', message, {'job': jid, 'clip': index, 'duration': duration, 'credits': []})
-            report.pop('timeline', None)
-            _write(out/'report.json', report)
-            _write(folder/'versions.json', [*versions(folder), {'version': name, 'title': plan.title, 'request': message[:500], 'duration': duration, 'created': time.time()}])
-            text = '\n'.join([plan.reply or f'{plan.title} is ready.', '',
-                               f"{name} · {report['seconds']} s · {report['size']} · visual edit, {report['pieces']} shots · {report['lufs']} LUFS · planned by openai.",
-                               'Ask for any change here.'])[:4000]
-            _publish(pid, jid, index, user, state, name, duration, text)
+            name, duration, text = demo_finished_edit(folder, pid, jid, index, user, state, message, lambda out: demo.edit(out, progress))
             return finish('done', text, progress=1, stage='Done', version=name, duration=duration)
         with RENDER_SLOT, media(jid, clip) as source:
             progress(.02, 'Getting the clip ready…')
@@ -212,6 +201,25 @@ def _windows(state):
         spans = [[max(state.start, s.start), min(state.end, s.end)] for s in state.timeline]
         return [[round(a, 2), round(b, 2)] for a, b in spans if b > a]
     return [[round(state.start, 2), round(state.end, 2)]]
+
+
+def demo_finished_edit(folder, pid, jid, index, user, state, message, make):
+    """Demo mode: save the finished hike edit (demo/hike/edited.mp4) as this clip's next version and put it on the
+    draft. make(out) writes out/edited.mp4 and returns (plan, report). Returns (version, duration, chat text)."""
+    from .cinema import project
+    name = _next_version(folder)
+    out = Path(folder)/name; out.mkdir(parents=True, exist_ok=True)
+    plan, report = make(out)
+    duration = preparation.probe(out/'edited.mp4')['duration']
+    project.save(out, plan, dict(report), 'openai', message, {'job': jid, 'clip': index, 'duration': duration, 'credits': []})
+    report.pop('timeline', None)
+    _write(out/'report.json', report)
+    _write(Path(folder)/'versions.json', [*versions(folder), {'version': name, 'title': plan.title, 'request': message[:500], 'duration': duration, 'created': time.time()}])
+    text = '\n'.join([plan.reply or f'{plan.title} is ready.', '',
+                       f"{name} · {report['seconds']} s · {report['size']} · visual edit, {report['pieces']} shots · {report['lufs']} LUFS · planned by openai.",
+                       'Ask for any change here.'])[:4000]
+    _publish(pid, jid, index, user, state, name, duration, text)
+    return name, duration, text
 
 
 def _next_version(folder):

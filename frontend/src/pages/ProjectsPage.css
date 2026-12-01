@@ -45,7 +45,7 @@
   align-items: center;
   gap: calc(22 * var(--u));
   color: #fff8e4;
-  font-family: var(--font-display);
+  font-family: var(--font-title);   /* "The Last Trunks", like the top bar on AI Studio, the Editor and Export */
   font-size: calc(46 * var(--u));
   text-shadow: 0 calc(3 * var(--u)) 0 var(--bar-edge);
   text-decoration: none;   /* it's a link to the home page, but shouldn't look underlined */

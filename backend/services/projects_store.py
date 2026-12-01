@@ -41,7 +41,7 @@ def project_defaults(data):
 
 def project_jobs(project_id, user_id):
     result = []
-    for path, owner in job_service.metadata_documents('*/owner.json', user_id):
+    for path, owner in job_service.metadata_documents('*/owner.json', user_id, project_id):
         if owner.get('user_id') == user_id and owner.get('project_id') == project_id and not owner.get('project_deleted'):
             result.append({'job_id': path.parent.name, 'prompt': owner.get('prompt', ''),
                            'source_name': owner.get('source_name', ''),

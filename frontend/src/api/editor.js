@@ -1,5 +1,6 @@
 import { apiFetch } from "./client";
 import { mediaUrl } from "./studio";
+import { draftKey, trackSave } from "./prefetch";
 
 // Editor + export: backend/editor/routes.py
 // A clip is named by the generation job it came from (jobId) and its position in that job (index, from 0).
@@ -77,7 +78,8 @@ export function getDraft(token, projectId, jobId, index) {
  * @returns {Promise<{ saved: true }>}
  */
 export function saveDraft(token, projectId, jobId, index, draft) {
-  return apiFetch(clipPath(projectId, jobId, index), { token, method: "PUT", body: draft });
+  // (tracked, so an early-loaded copy of this draft for the next page is dropped: see prefetch.js)
+  return trackSave(draftKey(projectId, jobId, index), apiFetch(clipPath(projectId, jobId, index), { token, method: "PUT", body: draft }));
 }
 
 /**

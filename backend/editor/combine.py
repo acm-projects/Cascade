@@ -199,13 +199,18 @@ def _combine(pid, user, body, refs, parts):
             raise HTTPException(500, 'Could not combine the clips. Try again, or pick different clips.')
         source = folder/'source.video'
         joined.replace(source)
-        info = probe_media(source)
-        fingerprint = hashlib.sha256()
-        with source.open('rb') as f:
-            while chunk := f.read(1024*1024): fingerprint.update(chunk)
+        if demo_edit:   # demo: the same file every time, so its probe and fingerprint are worked out once
+            known = demo.combined_info()
+            info, digest = known['probe'], known['sha256']
+        else:
+            info = probe_media(source)
+            fingerprint = hashlib.sha256()
+            with source.open('rb') as f:
+                while chunk := f.read(1024*1024): fingerprint.update(chunk)
+            digest = fingerprint.hexdigest()
         title = (body.title or '').strip() or ('Hike with Cascade' if demo_edit else default_title([p['title'] for p in parts]))
         owner = {'user_id': user, 'project_id': pid, 'kind': 'combined', 'prompt': '', 'source_name': f'{title}.mp4',
-                 'media_kind': 'video', 'video_sha256': fingerprint.hexdigest(), 'requested_clip_count': 1,
+                 'media_kind': 'video', 'video_sha256': digest, 'requested_clip_count': 1,
                  'history_id': job_id, 'source_job': job_id, 'created_at': time.time(),
                  'combined_from': [{**r.model_dump(), 'start': p['start'], 'end': p['end']} for r, p in zip(refs, parts)],
                  # where each picked clip sits in the joined video, with its Studio title, so the AI Editor knows which is which
@@ -220,10 +225,16 @@ def _combine(pid, user, body, refs, parts):
                 'clip_url': f'/clips/{job_id}/clip_1.mp4', 'captions_url': f'/clips/{job_id}/clip_1.vtt'}
         job_service.save_json(folder/'results.json', {'clips': [clip], 'requested_clip_count': 1})
         from backend.services import project_thumbnails
-        project_thumbnails.save(job_id, [clip])
+        if demo_edit:   # demo: the project card picture is made in the background, so the Editor doesn't wait for it
+            threading.Thread(target=project_thumbnails.save, args=(job_id, [clip]), daemon=True).start()
+        else:
+            project_thumbnails.save(job_id, [clip])
         try:   # the timeline's frames, ready before the Editor opens the combined clip
             from .filmstrip import save as save_filmstrip, saved_path
-            save_filmstrip(folder/'clip_1.mp4', saved_path(job_id, 'clip_1.mp4'))
+            if demo_edit:   # demo: the joined video never changes, so its frames are made once (~8 s) and copied after
+                shutil.copyfile(demo.combined_filmstrip(), saved_path(job_id, 'clip_1.mp4'))
+            else:
+                save_filmstrip(folder/'clip_1.mp4', saved_path(job_id, 'clip_1.mp4'))
         except Exception:
             logging.getLogger(__name__).warning('Could not make the frames for combined clip %s', job_id, exc_info=True)
     except BaseException:

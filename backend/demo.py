@@ -1,7 +1,7 @@
 """Demo mode (the demo_final branch): the presentation-night hike demo, precomputed so it runs smoothly on stage.
 
 When the Studio gets any footage (only the file names are sent), Cascade skips the multi-gigabyte join and
-the AI search and returns, after a 5-6 second scan, 5 of the clips the finished edit uses (STUDIO_CLIPS; one prompt, no branching). "Go to Editor" joins them from a
+the AI search and returns, after a 2-3 second scan, 5 of the clips the finished edit uses (STUDIO_CLIPS; one prompt, no branching). "Go to Editor" joins them from a
 prebuilt file, and the first AI edit asked for on that joined clip returns, in about 8 seconds, the finished edit that
 Cascade's planner and renderer made. Everything after that (preview, export, YouTube) is the app's normal code.
 Set CASCADE_DEMO=0 to turn it off. Assets: demo/hike/.
@@ -19,8 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent/'demo'/'hike'
 YOUTUBE_URL = 'https://www.youtube.com/watch?v=FsgCO9WybV0'   # the demo edit, published from Cascade
 PUBLISH_SECONDS = 7.0   # Publish to YouTube on the demo edit: the link comes back after this long
-STUDIO_SECONDS = 5.0   # the scan on the island runs this long (the page checks every second: the clips show at 5-6 s)
-EDIT_SECONDS = 6.5
+STUDIO_SECONDS = 2.0   # the scan on the island runs this long (the page checks every second: the clips show at 2-3 s)
+EDIT_SECONDS = 4.0   # the AI edit on the demo clip: with the page noticing it and loading the video, it shows 5-6 s after the prompt
 TRENDS_SECONDS = 3.0   # Trends on the demo edit
 # The clips the Studio shows, by their place in demo/hike/clips.json: the waterfall, Kashmine's peace sign, writing
 # CASCADE on the rock, all of us on top of the waterfall, and Cascade on three. Go to Editor still gives the whole edit.
@@ -139,6 +139,15 @@ def combined_file():
     return ROOT/'combined.mp4'
 
 
+def combined_filmstrip():
+    """The timeline frames of combined.mp4, made once and kept next to it (making them takes ~8 s)."""
+    saved = ROOT/'combined.filmstrip.webp'
+    if not saved.is_file() or saved.stat().st_mtime < combined_file().stat().st_mtime:
+        from backend.editor.filmstrip import save
+        save(combined_file(), saved)
+    return saved
+
+
 def combined_parts():
     return _load('combined_parts.json')
 
@@ -153,6 +162,37 @@ def edit(out, progress):
     shutil.copyfile(ROOT/'edited.mp4', out/'edited.mp4')
     plan = visual.VisualPlan.model_validate_json((ROOT/'plan.json').read_text())
     return plan, _load('report.json')
+
+
+def combined_info():
+    """combined.mp4's probe and SHA-256, worked out once and kept next to it (the file never changes)."""
+    saved = ROOT/'combined.info.json'
+    if saved.is_file() and saved.stat().st_mtime >= combined_file().stat().st_mtime:
+        return json.loads(saved.read_text())
+    import hashlib
+    from backend.media import probe_media
+    digest = hashlib.sha256()
+    with combined_file().open('rb') as f:
+        while chunk := f.read(1024*1024): digest.update(chunk)
+    info = {'probe': probe_media(combined_file()), 'sha256': digest.hexdigest()}
+    saved.write_text(json.dumps(info))
+    return info
+
+
+def warm_up():
+    """At server start in demo mode, in the background: load the edit engine's code (~1.5 s the first time) and make
+    the joined video's frames and facts, so the first Go to Editor of the demo is as quick as the rest."""
+    if not enabled(): return
+    import threading
+    def run():
+        try:
+            from backend.editor.ai_edit.cinema import project, visual   # noqa: F401
+            from backend.editor.ai_edit import jobs   # noqa: F401
+            combined_info(); combined_filmstrip()
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning('Demo warm-up failed', exc_info=True)
+    threading.Thread(target=run, daemon=True, name='cascade-demo-warm-up').start()
 
 
 def trends_result(jid):

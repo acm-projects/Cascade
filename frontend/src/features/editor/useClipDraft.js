@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import useApi from "../../api/useApi";
+import { draftKey, take } from "../../api/prefetch";
 
 const SAVE_DELAY_MS = 700;   // save this long after the last change
 const HISTORY_LIMIT = 50;
@@ -48,7 +49,8 @@ export default function useClipDraft(projectId, clip) {
 
   useEffect(() => {
     let active = true;
-    api.getDraft(projectId, clip.job_id, clip.clip_index)
+    // (may already be on the way from the page change: see api/prefetch.js)
+    (take(draftKey(projectId, clip.job_id, clip.clip_index)) ?? api.getDraft(projectId, clip.job_id, clip.clip_index))
       .then((result) => {
         if (!active) return;
         const { draft, ...details } = result;

@@ -1,4 +1,5 @@
 import { isDemoFiles } from "../demo";
+import { trackWrite } from "./prefetch";
 import { apiFetch, apiUpload } from "./client";
 
 // AI Studio: backend/studio.py (Kashmine). Everything lives under /api/projects/{projectId}/studio.
@@ -60,7 +61,8 @@ export function saveStudioState(token, projectId, sessionId, patch) {
  * @returns {Promise<{ clips: ClipRef[] }>}
  */
 export function setEditorSelection(token, projectId, clips) {
-  return apiFetch(`${studioPath(projectId)}/editor-selection`, { token, method: "PUT", body: { clips } });
+  // (tracked: going to the Editor right after picking waits for this, so it never loads the picks from before)
+  return trackWrite(apiFetch(`${studioPath(projectId)}/editor-selection`, { token, method: "PUT", body: { clips } }));
 }
 
 /**

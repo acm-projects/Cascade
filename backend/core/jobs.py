@@ -128,8 +128,8 @@ def metadata_exists(path):
     return metadata_store().exists(path)
 
 
-def metadata_documents(pattern, user_id=None):
-    return metadata_store().documents(pattern, user_id)
+def metadata_documents(pattern, user_id=None, project_id=None):
+    return metadata_store().documents(pattern, user_id, project_id)
 
 
 def save_json(path, data):

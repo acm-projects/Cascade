@@ -28,6 +28,9 @@ function ClipPlayer({ projectId, clip, info, state, controlRef, framing, onSourc
   const videoRef = useRef(null);
   const stageRef = useRef(null);
   const [url, setUrl] = useState(null);
+  const firstRender = useRef(true);
+  const lastAIVersion = useRef(state.ai_edit?.version);
+  const aiVersion = state.ai_edit?.version;
   const [render, setRender] = useState(null); // { key, url, notes } or { key, error } for the last finished server render
   const [retry, setRetry] = useState(0);
   const [view, setView] = useState("edited");
@@ -66,14 +69,17 @@ function ClipPlayer({ projectId, clip, info, state, controlRef, framing, onSourc
     let active = true;
     // The server renders and keeps the preview; the video then streams it, so it starts playing as soon as the
     // first part arrives instead of after the whole file has downloaded.
+    const newAIEdit = aiVersion !== lastAIVersion.current;
+    lastAIVersion.current = aiVersion;
     const timer = setTimeout(() => {
       api.previewClip(projectId, clip.job_id, clip.clip_index, { ...JSON.parse(snapshot), preview: true, resolution: '540p' })
         .then(async ({ path, notes }) => ({ link: await api.mediaUrl(path), notes: notes ?? [] }))
         .then(({ link, notes }) => { if (active) setRender({ key: renderKey, url: link, notes }); })
         .catch(e => { if (active) setRender({ key: renderKey, error: e.message }); });
-    }, 900);
+    }, firstRender.current || newAIEdit ? 0 : 900);   // (at once for the clip's first preview and a new finished AI edit)
+    firstRender.current = false;
     return () => { active = false; clearTimeout(timer); };
-  }, [api, projectId, clip.job_id, clip.clip_index, snapshot, advanced, renderKey]);
+  }, [api, projectId, clip.job_id, clip.clip_index, snapshot, advanced, renderKey, aiVersion]);
   const [error, setError] = useState(null);
   const [time, setTime] = useState(state.start);
   const [playing, setPlaying] = useState(false);

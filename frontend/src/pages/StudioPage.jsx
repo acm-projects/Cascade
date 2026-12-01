@@ -285,7 +285,8 @@ function StudioPage() {
   // The Editor loads the picked clips from the backend itself (they're saved as editor_clips). With two or more
   // picked, it joins them (e.g. clip 1 + clip 3) into one edit and opens that. A waterfall covers the change.
   function goToEditor() {
-    leafNavigate(`/projects/${projectId}/editor`, { style: "falls", state: editorClips.length >= 2 ? { combine: true } : undefined });
+    // (the picks go along, so joining them starts on the click instead of after the Editor has loaded its list)
+    leafNavigate(`/projects/${projectId}/editor`, { style: "falls", state: editorClips.length >= 2 ? { combine: editorClips } : undefined });
   }
 
   // ---------- What to show ----------
