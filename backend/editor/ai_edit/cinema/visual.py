@@ -150,6 +150,7 @@ class VisualPlan(BaseModel):
     # the picture, 0-1 from the top, such as the top of a waterfall), playing the song, then flies off (phone.py)
     phone_intro: bool = False
     phone_horizon: float = Field(default=.51, ge=.2, le=.95)
+    phone_across: float = Field(default=.5, ge=.15, le=.85)   # where its middle sits, 0-1 from the left (keep people clear)
     phone_title: str = Field(default='', max_length=40)    # the song's name on the player ('' = the Music Library's)
     phone_artist: str = Field(default='', max_length=60)
     # stretches of the song replaced by another stretch of it (a word to hide), beat for beat: (edit second, song second, seconds)
@@ -1026,7 +1027,7 @@ def make(source, plan, out, progress=None, ffmpeg='ffmpeg', ratio='original', li
         cover = next((p for p in (Path(song['file']).with_suffix(x) for x in ('.jpg', '.png', '.webp')) if p.is_file()), None) if song.get('file') else None
         overlays.append(Overlay(0, min(PHONE_SECONDS, main_end), 'phone', {
             'title': plan.phone_title or song.get('title', '') or 'Now Playing', 'artist': plan.phone_artist or song.get('artist', ''),
-            'cover': str(cover) if cover else None, 'horizon': plan.phone_horizon}))
+            'cover': str(cover) if cover else None, 'horizon': plan.phone_horizon, 'across': plan.phone_across}))
     lap('shots')
 
     # --- 2. sound: the score, the clip's own sound, or both

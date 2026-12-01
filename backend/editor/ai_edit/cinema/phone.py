@@ -32,12 +32,13 @@ def _font(size, weight='Regular'):
 
 class Layout:
     """Sizes in the screenshot's "phone pixels", drawn at `u` picture pixels each, centred above `horizon`."""
-    def __init__(self, W, H, horizon):
+    def __init__(self, W, H, horizon, across=.5):
         self.W, self.H, self.horizon = W, H, horizon
         self.u = .62*min(W/1920, H/1080) if W >= H else .62*W/1080*1.4
-        self.left = W/2-363*self.u
+        mid = min(max(W*across, 363*self.u+W*.02), W-363*self.u-W*.02)   # kept inside the picture
+        self.left = mid-363*self.u
         self.top = max(H*.06, horizon-725*self.u-H*.03)
-        self.center = (W/2, self.top+362*self.u)
+        self.center = (mid, self.top+362*self.u)
 
 
 def _glass(L, w, h, radius, tint=(255, 255, 255, 46), solid=None):
@@ -207,8 +208,8 @@ PLACES = [('connectivity', 172, 172), ('playing', 555, 172), ('rotation', 78, 45
 
 
 @lru_cache(maxsize=8)
-def _pieces(W, H, horizon, playing, title, artist, cover):
-    L = Layout(W, H, horizon)
+def _pieces(W, H, horizon, playing, title, artist, cover, across=.5):
+    L = Layout(W, H, horizon, across)
     makers = {'connectivity': lambda: _connectivity(L), 'playing': lambda: _now_playing(L, playing, title, artist, cover),
               'rotation': lambda: _rotation_lock(L), 'silent': lambda: _silent(L), 'brightness': lambda: _brightness(L),
               'volume': lambda: _volume(L), 'focus': lambda: _focus(L)}
@@ -225,10 +226,12 @@ def _grown(im, k):
 
 
 def draw(frame, t, data):
-    """The opener over `frame` (H x W x 3 uint8) at `t` seconds into it. data: title, artist, cover (path or None), horizon (0-1)."""
+    """The opener over `frame` (H x W x 3 uint8) at `t` seconds into it. data: title, artist, cover (path or None),
+    horizon (0-1 from the top), across (where its middle sits, 0-1 from the left; .5 = centred)."""
     H, W = frame.shape[:2]
     horizon = int(H*data.get('horizon', .51))
-    L, pieces = _pieces(W, H, horizon, t >= TAP+.1, data.get('title', ''), data.get('artist', ''), data.get('cover'))
+    L, pieces = _pieces(W, H, horizon, t >= TAP+.1, data.get('title', ''), data.get('artist', ''), data.get('cover'),
+                          data.get('across', .5))
     base = Image.fromarray(frame).convert('RGBA')
     frost = base.filter(ImageFilter.GaussianBlur(max(4, W/80)))
     out = base.copy()
