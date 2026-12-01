@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import "./ExportPage.css";
 import TopNav from "../components/TopNav";
@@ -28,19 +28,12 @@ import { exportTree } from "../features/export/exportTree";
 import { loadPicks, pickedClips, savePicks } from "../features/export/exportPicks";
 import Icon from "../components/ui/Icon";
 
-// Export, laid out as four steps across the top (Select clips > Preview > Configure > Export) and three columns:
+// Export, laid out in three columns:
 //   left   - 1. pick which clips to export (session > wave > clip), 2. choose where they go (a file, or YouTube)
 //   middle - the clip on screen (Original / Edited) with a strip of every clip under it
 //   right  - 3. the export settings and the big Export button (or, for YouTube, the post copy and upload)
 // Connected to backend/editor_backend.py (rendering) and Manila's posting backend. Every download is rendered
 // by the server with your edits.
-const STEPS = [
-  { id: "select", label: "Select clips", icon: "check" },
-  { id: "preview", label: "Preview", icon: "play" },
-  { id: "configure", label: "Configure", icon: "sliders" },
-  { id: "export", label: "Export", icon: "download" },
-];
-
 function ExportPage() {
   const navigate = useNavigate();
   const leafNavigate = useLeafNavigate();
@@ -57,7 +50,6 @@ function ExportPage() {
   const [inZip, setInZip] = useState([]);       // clip keys to export
   const [settings, setSettings] = useState({ resolution: "original", includeCaptions: true });
   const [destination, setDestination] = useState("download");   // "download" | "youtube"
-  const [configured, setConfigured] = useState(false);          // touched a setting: step 3 is underway
   const [videoWidth, setVideoWidth] = useState(0);              // the preview's width at full height: the middle column hugs it
   const downloads = useDownloads(api, projectId, projectName, settings);
   const activeFlush = useRef(null);
@@ -79,7 +71,7 @@ function ExportPage() {
         setCurrentKey(first && clipKey(first));
         setInZip(shown.map(clipKey));
         if (first?.demo && first.edited_seconds) {   // demo: straight to Publish online, on the finished edit
-          setDestination("youtube"); setConfigured(true);
+          setDestination("youtube");
         }
       })
       .catch((err) => active && setError(err));
@@ -102,11 +94,6 @@ function ExportPage() {
   const tree = useMemo(() => exportTree(clips ?? []), [clips]);
   const picked = clips?.filter((clip) => inZip.includes(clipKey(clip))) ?? [];
 
-  // Which step the bar highlights
-  let step = "preview";
-  if (!picked.length) step = "select";
-  else if (downloads.progressText === "Download ready.") step = "export";
-  else if (configured) step = "configure";
 
   const downloadZip = async () => {
     try { await activeFlush.current?.(); await downloads.downloadSelected(picked); }
@@ -149,15 +136,11 @@ function ExportPage() {
         <div className="export-empty">{message}</div>
       ) : (
         <>
-          <div className="export-top">
-            <Button size="sm" className="export-back" onClick={() => leave(`/projects/${projectId}/editor`)}>
-              ← Back to editor
-            </Button>
-            <StepBar step={step} />
-          </div>
-
           <div className="export-body" style={videoWidth ? { "--export-video-width": `${videoWidth}px` } : undefined}>
             <aside className="export-panel export-left" aria-label="Clips and destination">
+              <Button size="sm" className="export-back" onClick={() => leave(`/projects/${projectId}/editor`)}>
+                ← Back to editor
+              </Button>
               <section aria-labelledby="export-select-title">
                 <header className="export-panel-head">
                   <h2 id="export-select-title" className="export-panel-title">1. Select clips</h2>
@@ -209,9 +192,9 @@ function ExportPage() {
 
               <section className="export-destinations" aria-labelledby="export-destination-title">
                 <h2 id="export-destination-title" className="export-panel-title">2. Choose destination</h2>
-                <Destination value="download" chosen={destination} onChoose={(value) => { setDestination(value); setConfigured(true); }}
+                <Destination value="download" chosen={destination} onChoose={setDestination}
                   icon="download" title="Download file" text="Export a video to your device" />
-                <Destination value="youtube" chosen={destination} onChoose={(value) => { setDestination(value); setConfigured(true); }}
+                <Destination value="youtube" chosen={destination} onChoose={setDestination}
                   icon="youtube" title="Publish online" text="Post to YouTube, LinkedIn, TikTok or Instagram" disabled={audioOnly} />
                 <p className="export-tip">
                   <Icon name="sparkles" />
@@ -223,7 +206,7 @@ function ExportPage() {
             <ClipExport key={currentKey} projectId={projectId} clip={current} clips={clips} picked={picked}
               downloads={downloads} registerFlush={registerFlush} onPick={pickClip} onDownloadSelected={downloadZip}
               clipNumber={clips.indexOf(current) + 1} destination={destination} settings={settings}
-              onSettings={(next) => { setSettings(next); setConfigured(true); }}
+              onSettings={setSettings}
               onAddClip={() => leave(`/projects/${projectId}/studio`)} onDone={() => navigate("/projects")}
               onOpenEditor={() => leave(`/projects/${projectId}/editor`)} onVideoWidth={setVideoWidth}
             />
@@ -231,27 +214,6 @@ function ExportPage() {
         </>
       )}
     </div>
-  );
-}
-
-// Select clips > Preview > Configure > Export. Steps before the current one get a check mark.
-function StepBar({ step }) {
-  const at = STEPS.findIndex((item) => item.id === step);
-  return (
-    <ol className="export-steps" aria-label="Export steps">
-      {STEPS.map((item, i) => {
-        const state = i < at ? "done" : i === at ? "current" : "next";
-        return (
-          <Fragment key={item.id}>
-            {i > 0 && <li className="export-step-arrow" aria-hidden="true"><Icon name="chevronRight" /></li>}
-            <li className={`export-step is-${state}`} aria-current={state === "current" ? "step" : undefined}>
-              <span className="export-step-icon"><Icon name={state === "done" ? "check" : item.icon} /></span>
-              {item.label}
-            </li>
-          </Fragment>
-        );
-      })}
-    </ol>
   );
 }
 
