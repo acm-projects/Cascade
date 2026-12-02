@@ -38,13 +38,22 @@ class GuidedTrendsTests(fixtures.ClipTrendsTests):
         self.assertEqual(a.status_code,200,a.text);self.assertEqual(a.json()['state']['captions']['animation'],'pop')
         self.assertEqual([o['status'] for o in a.json()['outcomes']],['applied','failed']);self.assertEqual(a.json()['state']['motion'],[])
     def test_missing_moment_is_unsupported_not_zero(self):
+        result=fixtures.fixture_result();result['suggestions'][0]['at']=None
+        r=self.analyze(result)
+        loaded=self.client.get(self.base,headers=self.headers).json()
+        self.assertFalse(loaded['result']['suggestions'][0]['executable'])
+        a=self.client.post(self.base+'/apply',headers=self.headers,json={'state':self.state,'research_id':r['id'],'suggestions':[0,2]})
+        self.assertEqual(a.status_code,200,a.text);self.assertEqual(a.json()['outcomes'][0]['status'],'unsupported')
+        self.assertEqual(a.json()['outcomes'][1]['status'],'applied')
+    def test_punch_in_without_a_moment_picks_one_inside_the_edit(self):
         result=fixtures.fixture_result();result['suggestions'][1]['at']=None
         r=self.analyze(result)
         loaded=self.client.get(self.base,headers=self.headers).json()
-        self.assertFalse(loaded['result']['suggestions'][1]['executable'])
-        a=self.client.post(self.base+'/apply',headers=self.headers,json={'state':self.state,'research_id':r['id'],'suggestions':[1,2]})
-        self.assertEqual(a.status_code,200,a.text);self.assertEqual(a.json()['outcomes'][0]['status'],'unsupported')
-        self.assertEqual(a.json()['state']['motion'],[]);self.assertEqual(a.json()['outcomes'][1]['status'],'applied')
+        self.assertTrue(loaded['result']['suggestions'][1]['executable'])
+        a=self.client.post(self.base+'/apply',headers=self.headers,json={'state':self.state,'research_id':r['id'],'suggestions':[1]})
+        self.assertEqual(a.status_code,200,a.text);self.assertEqual(a.json()['outcomes'][0]['status'],'applied')
+        start=a.json()['state']['motion'][0]['start']
+        self.assertGreater(start,self.state['start']);self.assertLess(start,self.state['end'])
     def test_missing_transcript_is_never_proof_of_no_dialogue(self):
         info={'cues':[],'has_audio':True}
         self.assertEqual(trends.speech_evidence(info)['status'],'unknown')

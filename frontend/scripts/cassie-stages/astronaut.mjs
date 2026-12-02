@@ -1,4 +1,4 @@
-/** Cassie heads for orbit: open-faced spacesuit and a toy rocket ready to launch. */
+/** Cassie heads for orbit: a spacesuit with a glass bubble helmet, and a toy rocket ready to launch. */
 import { T, m, mat, group, mesh, orb, block, rod } from '../build-reference-frog.mjs';
 
 export function decorateAstronaut(scene) {
@@ -36,27 +36,33 @@ export function decorateAstronaut(scene) {
   for (const x of [-.105, .105]) {
     mesh(`AstroAirTank${x}`, new T.CylinderGeometry(.045, .045, .24, 12), seam, body, [x, .22, -.39]);
   }
-  const collar = mesh('AstroNeckSeal', new T.TorusGeometry(.286, .025, 8, 40), navy, body, [0, .315, .015]);
+  // A real bubble helmet: a clear glass dome over her whole head (big eyes and all), sitting on a chunky navy collar.
+  // (It used to be a white ring round her face with a nearly invisible visor, so it read as just a ring.)
+  const collar = mesh('AstroNeckSeal', new T.TorusGeometry(.4, .045, 12, 48), navy, body, [0, .2, .0]);
   collar.rotation.x = Math.PI / 2;
-  collar.scale.set(1.2, .86, 1);
+  collar.scale.set(1.18, .98, 1);
+  mesh('AstroCollarTrim', new T.TorusGeometry(.4, .018, 8, 48), white, body, [0, .235, 0]).rotation.x = Math.PI / 2;
 
-  // Helmet rim sits behind the face; very clear visor has no opaque tint over her eyes.
-  const helmet = group('AstroHelmet', head, [0, .105, -.07]);
-  mesh('AstroHelmetRim', new T.TorusGeometry(.493, .027, 10, 48), white, helmet, [0, .01, 0], [1, 1.03, 1]);
+  const helmet = group('AstroHelmet', head, [0, .1, -.01]);
   const glass = new T.MeshStandardMaterial({
-    color: '#bceff5', transparent: true, opacity: .065,
-    roughness: .1, metalness: 0, depthWrite: false, side: T.FrontSide,
+    color: '#d6f3ff', transparent: true, opacity: .2,
+    roughness: .04, metalness: .15, depthWrite: false, side: T.DoubleSide,
   });
-  orb('AstroClearVisor', helmet, [0, .01, .035], [.525, .53, .42], glass);
-  // The visor's fine top highlight reads as glass without masking either pupil.
-  const shinePoints = Array.from({ length: 16 }, (_, i) => {
-    const t = .53 + i / 15 * .62;
-    return new T.Vector3(-Math.cos(t) * .46, Math.sin(t) * .46, .23);
-  });
-  mesh('AstroVisorHighlight', new T.TubeGeometry(new T.CatmullRomCurve3(shinePoints), 20, .009, 6, false), white, helmet, [0, .025, 0]);
-  for (const side of [-1, 1]) {
-    orb(`AstroHelmetHinge${side}`, helmet, [side * .492, -.045, .018], [.046, .058, .033], navy);
-    orb(`AstroHingeLight${side}`, helmet, [side * .492, -.045, .049], [.022, .027, .009], blue);
+  // the dome: most of a sphere, open at the bottom where it meets the collar
+  mesh('AstroHelmetDome', new T.SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI * .76), glass, helmet, [0, 0, 0], [.6, .52, .55]);
+  // shine on the glass: a long curved streak up the top left, and a little one beside it
+  const streak = (radius, from, to, name, width) => {
+    const points = Array.from({ length: 18 }, (_, i) => {
+      const t = from + (to - from) * i / 17;
+      return new T.Vector3(-Math.cos(t) * .6 * radius, Math.sin(t) * .52 * radius, .55 * Math.sqrt(Math.max(0, 1 - radius * radius)) + .02);
+    });
+    mesh(name, new T.TubeGeometry(new T.CatmullRomCurve3(points), 24, width, 6, false), white, helmet, [0, 0, 0]);
+  };
+  streak(.86, .55, 1.25, 'AstroVisorShine', .014);
+  streak(.72, .7, .95, 'AstroVisorShineSmall', .01);
+  for (const side of [-1, 1]) {   // little lights on the collar, either side
+    orb(`AstroHelmetHinge${side}`, body, [side * .43, .215, .06], [.04, .04, .03], navy);
+    orb(`AstroHingeLight${side}`, body, [side * .43, .225, .09], [.02, .02, .01], blue);
   }
 
   const rocket = group('PostRocket', root, [.79, .03, -.025]);
@@ -92,6 +98,6 @@ export function decorateAstronaut(scene) {
   const core = mesh('RocketFlameCore', new T.ConeGeometry(.04, .14, 12), gold, rocket, [0, .16, .045]);
   core.rotation.z = Math.PI;
   scene.userData.stage = 'post';
-  scene.userData.character = 'Astronaut Cassie with an open-faced visor and rocket ship';
+  scene.userData.character = 'Astronaut Cassie in a glass bubble helmet, with a rocket ship';
   return scene;
 }

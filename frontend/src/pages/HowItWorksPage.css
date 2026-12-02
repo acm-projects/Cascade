@@ -83,14 +83,14 @@
   position: absolute;
   top: 0;
   left: 0;
-  padding: 8px 16px;
+  padding: 11px 22px;
   border: 3px solid var(--hiw-ink-edge);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--hiw-cream);
   box-shadow: 4px 4px 0 var(--hiw-ink-edge);
   color: var(--hiw-ink);
   font-family: var(--font-display);
-  font-size: clamp(16px, 1.5vw, 22px);
+  font-size: clamp(19px, 1.8vw, 26px);
   letter-spacing: 0.08em;
   white-space: nowrap;
   opacity: 0;   /* shown once the scene has placed it */
@@ -102,8 +102,8 @@
 .hiw-tag:hover { background: #fff3da; }
 
 .hiw-tag.active {
-  padding: 10px 20px;
-  font-size: clamp(20px, 2vw, 30px);
+  padding: 13px 26px;
+  font-size: clamp(24px, 2.4vw, 35px);
   background: #ffd970;
 }
 
@@ -115,13 +115,13 @@
 
 
 /* Each stage shows a portrait rendered from its own Cassie GLB. */
-.hiw-portal { position: absolute; top: 120px; left: 24px; width: min(300px, calc(100vw - 32px)); border: 3px solid var(--hiw-ink-edge); border-radius: 12px; background: var(--hiw-ink); box-shadow: 0 10px 28px #071a2166; overflow: hidden; z-index: 2; }
+.hiw-portal { position: absolute; top: 120px; left: 24px; width: min(clamp(400px, 34vw, 530px), calc(100vw - 32px)); border: 3px solid var(--hiw-ink-edge); border-radius: 16px; background: var(--hiw-ink); box-shadow: 0 10px 28px #071a2166; overflow: hidden; z-index: 2; }
 .hiw-portal-link:focus-visible { outline: 3px solid #ffd970; outline-offset: -3px; }
 .hiw-portal-link { display: block; color: var(--hiw-text); text-decoration: none; }
 /* Just the dressed-up Cassie on a plain soft-aqua glow (the pictures are see-through PNGs from
    scripts/preview-stage-cassie.html?plain=1; the older .jpg ones with the waterfall backdrop are kept beside them) */
-.hiw-portal-preview { position: relative; height: 200px; background: radial-gradient(75% 85% at 50% 62%, #c9f4f8 0%, #8fe1ee 55%, #62cde2 100%); overflow: hidden; }
-.hiw-portal-preview img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.hiw-portal-preview { position: relative; height: clamp(260px, 33vh, 330px); background: radial-gradient(75% 85% at 50% 62%, #c9f4f8 0%, #8fe1ee 55%, #62cde2 100%); overflow: hidden; }
+.hiw-portal-preview img { display: block; width: 100%; height: 100%; padding: 6px 10px; box-sizing: border-box; object-fit: contain; }   /* *-card.png: cropped round Cassie, so she's centred and big */
 @media (max-width: 640px) {
   .hiw-top { top: 12px; left: 12px; right: 12px; }
   .hiw-title { font-size: 24px; padding: 10px 12px; }
@@ -134,11 +134,11 @@
 @media (prefers-reduced-motion: reduce) { .hiw-tag, .hiw-back { transition: none; } }
 
 /* Stage description and navigation beneath the portal. */
-.hiw-portal-copy { padding: 14px 16px; }
-.hiw-portal-copy h2 { margin: 0 0 6px; font: 24px/1.1 var(--font-display); }
-.hiw-portal-copy p { margin: 0; font: 15px/1.4 var(--font-body); }
-.hiw-portal-nav { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 12px; font-family: var(--font-body); }
-.hiw-portal-nav button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 12px; border: 2px solid var(--hiw-ink-edge); border-radius: 6px; background: var(--hiw-cream); color: var(--hiw-ink); font: 18px var(--font-display); cursor: pointer; }
+.hiw-portal-copy { padding: 22px 26px 16px; }
+.hiw-portal-copy h2 { margin: 0 0 12px; font: clamp(30px, 2.6vw, 40px)/1.1 var(--font-display); }
+.hiw-portal-copy p { margin: 0; font: 600 clamp(19px, 1.55vw, 23px)/1.45 var(--font-body); }
+.hiw-portal-nav { display: flex; align-items: center; justify-content: space-between; padding: 6px 22px 22px; font: 700 23px var(--font-body); }
+.hiw-portal-nav button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 54px; padding: 9px 22px; border: 2px solid var(--hiw-ink-edge); border-radius: 9px; background: var(--hiw-cream); color: var(--hiw-ink); font: 25px var(--font-display); cursor: pointer; }
 .hiw-portal-nav button:disabled { opacity: .45; cursor: default; }
 .hiw-portal-nav button:focus-visible { outline: 3px solid #ffd970; outline-offset: -3px; }
 .hiw-flip { transform: scaleX(-1); }
@@ -147,4 +147,6 @@
   .hiw-portal-copy { padding: 10px 12px; }
   .hiw-portal-copy h2 { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .hiw-portal-copy p { display: none; }
+  .hiw-portal-nav { padding: 0 12px 12px; font-size: 16px; }
+  .hiw-portal-nav button { min-height: 40px; padding: 6px 12px; font-size: 17px; }
 }

@@ -1,3 +1,11 @@
+/* Matcha Style by Khurasan. */
+@font-face {
+  font-family: "Matcha Style";
+  src: url("../assets/fonts/MatchaStyle.otf") format("opentype");
+  font-weight: 400;
+  font-display: swap;
+}
+
 /* The landing fills the screen, so it uses plain vw/vh (not --u).
    Sky behind, 3D island over it (features/landing3d), words on top. */
 .landing {
@@ -49,8 +57,8 @@
 
 .landing-headline {
   color: #fffdf3;
-  font-family: "Fredoka", sans-serif;   /* softer and rounder than the chunky title above it */
-  font-weight: 600;
+  font-family: "Matcha Style", "Fredoka", sans-serif;
+  font-weight: 400;
   font-size: min(1.8vw, 3.1vh);
   letter-spacing: 0.01em;
   line-height: 1.2;
@@ -62,8 +70,8 @@
 .landing-sub {
   max-width: 32em;
   color: #ffffff;
-  font-family: var(--font-ui);
-  font-weight: 800;
+  font-family: "Matcha Style", var(--font-ui);
+  font-weight: 400;
   font-size: min(1.3vw, 2.2vh);
   line-height: 1.4;
   text-shadow:

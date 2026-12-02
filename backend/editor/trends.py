@@ -87,8 +87,24 @@ def version(state):
 def folder(pid,jid,index,user):
     return draft_path(pid,jid,index,user).parent/'trends'/f'{jid}-{index}'
 
+def punch_moment(state,info):
+    """Where to punch in when the analysis didn't name a moment: the first scene change inside the kept edit
+    (past the first half second), else the middle of the longest kept stretch."""
+    from .advanced_models import TimelineSpan
+    from .retiming import Clock
+    spans=state.timeline or [TimelineSpan(start=state.start,end=state.end)]
+    clock=Clock(state)
+    for t in sorted(info.get('scene_boundaries') or []):
+        if spans[0].start+.5<=t<state.end-.8 and clock.kept(t,min(state.end,t+.1)):return t
+    span=max(spans,key=lambda s:s.end-s.start)
+    return (span.start+span.end)/2
+
+def moment(suggestion,state,info):
+    at=suggestion.get('at')
+    return punch_moment(state,info) if at is None and suggestion.get('technique')=='punch_in' else at
+
 def support(suggestion,state,info):
-    kind=suggestion.get('technique');at=suggestion.get('at')
+    kind=suggestion.get('technique');at=moment(suggestion,state,info)
     if kind not in {'hook','pause_removal','captions','punch_in','broll','music'}:return 'The editor does not support this technique.'
     if kind in {'hook','punch_in','broll'} and at is None:return 'The analysis did not locate a specific moment.'
     if kind in {'hook','pause_removal','captions'} and not info.get('cues'):return 'Reliable editor speech timestamps are needed for this action.'
@@ -364,7 +380,7 @@ def supported_plan(record,state,info,stock,audio_store,only=None,intensity='high
         suggestions=[suggestions[only]]
     # Text never becomes an instruction or a tool URL. The validated enum picks primitives.
     if only is not None:
-        item=suggestions[0];kind=item['technique'];a=item['at']
+        item=suggestions[0];kind=item['technique'];a=moment(item,state,info)
         from .execution import execute
         if kind=='punch_in':actions=[Action(type='motion',motion={'start':a,'duration':min(.7,state.end-a),'scale_from':1.02,'scale_to':1.16})]
         elif kind=='captions':actions=[Action(type='caption_settings',settings={'enabled':True,'bold':True,'size':50,'max_words':4,'animation':'pop','highlight':'#ffe05b'})]

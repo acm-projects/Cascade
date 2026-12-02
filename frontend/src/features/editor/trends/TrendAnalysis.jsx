@@ -12,6 +12,7 @@ import Icon from '../../../components/ui/Icon';
 import { problemText, same, viewData } from '../trendsView';
 import { timelineClock } from '../reelTiming';
 import Guide from './TrendGuide';
+import Mascot from '../../../components/Mascot';
 import Viral from './TrendViral';
 import { EditVideo, ReferenceVideo } from './TrendVideos';
 import { AudioChart, PacingChart, ShotTimeline } from './TrendCharts';
@@ -254,11 +255,13 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
     </section>
     : <>
       {/* Two short sections: what to change in the editing, and in the sound (TrendSections.jsx) */}
-      <Guide tone="done" className="ta-intro">{examples.length
-        ? `I compared your edit with ${examples.length} trending video${examples.length === 1 ? '' : 's'} like it. Here’s what to try, in two parts: the editing and the sound.`
-        : 'No trending videos could be measured this time, so these are my own ideas for your edit.'}</Guide>
       <TrendSections suggestions={ideas} onSeek={seekEdit} onOpenEditor={openEditor} canPreview={Boolean(change)} accepted={accepted}
         previewing={review.previewing} onPreview={review.open}
+        graphs={{
+          audio: {
+            chart: shown => <AudioChart shown={shown} height={210} duration={Math.max(1, duration)} loudness={editM?.loudness} window={editM?.window} cues={cues} music={music} conflicts={f.conflicts} onSeek={seekEdit}
+              references={examples.map((r, i) => ({ id: r.id, color: REF_COLORS[i % 4], loudness: refMs[i]?.loudness, window: refMs[i]?.window || .5 }))} /> },
+        }}
         m={{
           youShot: editM?.avgShot != null ? secs(editM.avgShot) : null, trendShot: avgRange ? rangeText(avgRange) : null, paceSlow,
           firstCut: editFirstCut, firstCutText: editFirstCut != null ? secs(editFirstCut) : null,
@@ -362,10 +365,6 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
 
       </details>
 
-      <footer className="ta-footnote">
-        <p>{result.coverage || 'YouTube references only.'} This is guidance, not a prediction of how your clip will perform.</p>
-        {view.evidenceWarning && <p>{view.evidenceWarning}</p>}
-      </footer>
     </>;
 
   return createPortal(<div className="ta-backdrop" ref={backdrop} onMouseDown={e => { if (e.target === e.currentTarget && !review.preview) onClose?.(); }}>
@@ -378,18 +377,15 @@ export default function TrendAnalysis({ projectId, clip, state, info, flush, cha
       <header className="ta-hero">
         <WaterFlow within deep />
         <div className="ta-hero-copy">
-          <h1 id="ta-title">Your edit vs. <span>what’s trending</span></h1>
+          {/* No big title on the page; this names the dialog for screen readers only */}
+          <h1 id="ta-title" className="ta-visually-hidden">Trend Analysis</h1>
           <TrendControls clip={clip} clips={clips} onSelectClip={onSelectClip}
             choice={choice} onChoice={setChoice} topic={topic} onTopic={setTopic} links={links} onLinks={setLinks}
             running={running} finished={finished} canAnalyze={Boolean(state)} onAnalyze={() => analyze()} />
         </div>
-        {/* A short status only; the summary of what was found is the guide's first note below */}
-        <Guide big live tone={problem && !running ? 'warn' : 'info'}>
-          {running ? <>I’m on it. {record?.message || 'Starting…'}</>
-            : problem ? <>That didn’t work, but your clip is safe. {problem}</>
-            : finished ? <>All done! Scroll down and I’ll walk you through it.</>
-            : <>Pick the type of video and press Analyze. I’ll compare your edit with popular videos like it.</>}
-        </Guide>
+        {/* Cassie the data analyst (lab coat, clipboard, pencil: blender/analyst_cassie.py), no speech bubble.
+            Progress and problems still show in the status line under the header. */}
+        <span className="ta-hero-cassie"><Mascot variant="full" size={370} director="analyst" /></span>
       </header>
       <main className="ta-main">{status}{body}</main>
     </div>
