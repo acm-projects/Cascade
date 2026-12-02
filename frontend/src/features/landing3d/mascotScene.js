@@ -27,7 +27,8 @@ const PLAIN_VIEW = { from: [0.35, 1.4, 3.0], at: [0, 0.45, 0] };
 // director: Cassie as a film director (beret, clapperboard, director's chair), built in Blender by
 // blender/director_cassie.py. "sit" is in the AI Editor chat's header; "stand" (next to the chair) is the other choice.
 const DIRECTOR_URLS = { sit: "/models/cassie_director_sit.glb", stand: "/models/cassie_director_stand.glb",
-  detective: "/models/cassie_find.glb" };   // the same detective costume used for the How It Works portrait
+  detective: "/models/cassie_find.glb",
+  analyst: "/models/cassie_analyst.glb" };   // analyst: blender/analyst_cassie.py, on the Trend Analysis page   // the same detective costume used for the How It Works portrait
 
 // Download each model once; every view makes its own copy of it
 const modelPromises = new Map();
@@ -70,12 +71,12 @@ function setUp(canvas, width, height) {
 
 // Put a copy of the Blender frog in the scene, with its idle loop playing
 // Point the camera at a model from the front and a little above, far enough back that all of it fits
-function frameAll(camera, object) {
+function frameAll(camera, object, closeness = 0.8, side = 0.12) {   // closeness: lower = closer; side: how far round to the right
   const box = new THREE.Box3().setFromObject(object);
   const center = box.getCenter(new THREE.Vector3());
   const radius = box.getSize(new THREE.Vector3()).length() / 2;
   const fit = radius / Math.sin(THREE.MathUtils.degToRad(Math.min(camera.fov, camera.fov * camera.aspect) / 2));
-  camera.position.copy(center).add(new THREE.Vector3(0.12, 0.38, 1).normalize().multiplyScalar(fit * 0.8));
+  camera.position.copy(center).add(new THREE.Vector3(side, 0.38, 1).normalize().multiplyScalar(fit * closeness));
   camera.lookAt(center);
 }
 
@@ -133,7 +134,8 @@ export function createMascotScene(canvas, { still = false, plain = false, direct
     let frog;
     const turn = director === "detective" ? 0.13 : director ? 0.3 : 0.45;
     ({ mixer, frog } = addMascot(scene, gltf, turn));
-    if (director) frameAll(camera, frog);   // the chair makes her bigger than the other models, so fit the view to her
+    // the analyst stands beside her easel: framed straight on, whole and centred (not cut off at the sides)
+    if (director) frameAll(camera, frog, director === "analyst" ? 0.9 : 0.8, director === "analyst" ? 0 : 0.12);   // the chair makes her bigger than the other models, so fit the view to her
     if (still) {
       mixer.update(0);
       renderer.render(scene, camera);

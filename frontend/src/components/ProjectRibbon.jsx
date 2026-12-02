@@ -7,6 +7,7 @@ import "./ProjectRibbon.css";
 // Browsing changes selection; opening remains a separate, deliberate action.
 export default function ProjectRibbon({ projects: newestFirst, onOpen, onUpdate, updating, deleting }) {
   const [selectedId, setSelectedId] = useState(null);
+  const [startingHue] = useState(() => Math.random() * 360);   // each card its own colour (Sai kept these over all-white cards)
   const [dragOffset, setDragOffset] = useState(null);
   const drag = useRef(null);
   const suppressClick = useRef(false);
@@ -77,11 +78,16 @@ export default function ProjectRibbon({ projects: newestFirst, onOpen, onUpdate,
         {projects.map((project, i) => {
           const distance = i - index - (dragOffset ?? 0);
           const depth = Math.abs(distance);
+          const outerDepth = Math.max(0, depth - 1);
+          // Tighten the outer spacing gradually while keeping the first step aligned with the drag distance.
+          const offsetX = distance * 94 - Math.sign(distance) * (50 * outerDepth ** 2 / (1 + outerDepth));
           const visible = depth <= 2.25;
           const current = i === index;
           const angle = Math.max(-3, Math.min(3, distance));
           const style = {
-            transform: `translate(-50%, -50%) translateX(${Math.sign(distance) * (Math.min(depth, 1) * 94 + Math.max(0, depth - 1) * 76)}%) translateY(${-(Math.min(3, depth) ** 2) * 5}px) perspective(1100px) rotateY(${-angle * 11}deg) rotateZ(${angle * 4}deg) scale(${1 - Math.min(3, depth) * .12})`,
+            // Space neighboring hues apart so adjacent cards stay easy to distinguish.
+            "--ribbon-card-hue": (startingHue + i * 137.5) % 360,
+            transform: `translate(-50%, -50%) translateX(${offsetX}%) translateY(${-(Math.min(3, depth) ** 2) * 5}px) perspective(1100px) rotateY(${-angle * 11}deg) rotateZ(${angle * 4}deg) scale(${1 - Math.min(3, depth) * .12})`,
             opacity: Math.max(0, Math.min(1, (3 - depth) / 1.25)),
             zIndex: Math.round(100 - Math.min(3, depth) * 20),
             pointerEvents: visible ? undefined : "none",

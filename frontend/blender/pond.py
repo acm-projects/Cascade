@@ -192,11 +192,22 @@ def build_water_rocks():
 
 # ---------- Plants on the banks ----------
 
+def in_water(x, z, reach):
+    """True if this spot and everything within reach of it is open water (no bank cell)."""
+    return all(steps_at(round(x + dx), round(z + dz)) == 0 for dx in (-reach, 0, reach) for dz in (-reach, 0, reach))
+
+
 def reeds(x, z, count=6):
+    # Grow from the water at the foot of the bank: slide the clump toward the middle of the pond until it and all its
+    # stalks are in open water (the pond got wider and the banks taller, so the old spots ended up in the bank wall)
+    for _ in range(40):
+        if in_water(x, z, 1.0):   # a clear gap from the bank wall, so they stand in the water, not against it
+            break
+        x, z = x * 0.97, z * 0.97
     plant = kit.swaying(f"Sway_reeds_{len(kit.SWAYING)}", place(x, z), 0.05, 1.2 + random() * 0.6)
     for i in range(count):
         a = random() * math.tau
-        r = random() * 0.35
+        r = random() * 0.3
         height = 0.9 + random() * 0.7
         lean = (random() - 0.5) * 0.3
         plant.add(kit.box_shape(0.05, height, 0.05), pick(COLORS["reed"]),
