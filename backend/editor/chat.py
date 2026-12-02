@@ -15,7 +15,11 @@ def chat(pid: str, jid: str, index: int, body: ChatInput, request: Request):
     validate_media_edit(body.state, info)
     stock=stock_store(pid,jid,index,request.state.user_id)
     stock.verify(body.state)
-    results=[stock.entry(asset_id)['asset'] for asset_id in body.result_ids]
+    # Shown results this clip's registry doesn't know (a saved demo list Pexels has since changed, or a search that
+    # failed) are left out rather than blocking the message; inserting one still needs a known result.
+    known=stock.registry()
+    body.result_ids=[asset_id for asset_id in body.result_ids if asset_id in known]
+    results=[known[asset_id]['asset'] for asset_id in body.result_ids]
     if body.selected_segment and not any(s.id==body.selected_segment for s in body.state.broll):
         raise HTTPException(422, 'Selected B-roll segment does not exist.')
     from .audio_assets import store
